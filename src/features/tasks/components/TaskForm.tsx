@@ -108,9 +108,10 @@ export function TaskForm({
   onSubmit,
   onCancel,
 }: TaskFormProps) {
+  const isCreate = !initialTask
   const timezone = initialRecurrence?.timezone ?? defaultTimeZone()
   const today = todayInTimeZone(timezone)
-  const [advancedOpen, setAdvancedOpen] = useState(Boolean(initialRecurrence))
+  const [advancedOpen, setAdvancedOpen] = useState(false)
   const {
     register,
     handleSubmit,
@@ -177,7 +178,9 @@ export function TaskForm({
               ? estimated
               : undefined,
           recurrence:
-            values.repeatChoice !== 'never' ? buildRule(values, timezone) : undefined,
+            isCreate && values.repeatChoice !== 'never'
+              ? buildRule(values, timezone)
+              : undefined,
         })
       })}
     >
@@ -270,33 +273,35 @@ export function TaskForm({
                 {...register('scheduledDate')}
               />
             </Field>
-            <Field label="Repeat" htmlFor="task-repeat">
-              <select
-                id="task-repeat"
-                className={fieldControlClassName}
-                {...register('repeatChoice', {
-                  onChange: (event) => {
-                    const choice = event.target.value as RepeatChoice
-                    setValue('recurrenceType', typeFromChoice(choice))
-                    if (choice === 'daily') setValue('interval', '1')
-                    if (choice === 'everyNDays' && Number(watched.interval) <= 1) {
-                      setValue('interval', '2')
-                    }
-                  },
-                })}
-              >
-                <option value="never">Never</option>
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-                <option value="selectedDays">Selected days</option>
-                <option value="everyNDays">Every N days</option>
-                <option value="monthly">Monthly</option>
-                <option value="custom">Custom</option>
-              </select>
-            </Field>
+            {isCreate ? (
+              <Field label="Repeat" htmlFor="task-repeat">
+                <select
+                  id="task-repeat"
+                  className={fieldControlClassName}
+                  {...register('repeatChoice', {
+                    onChange: (event) => {
+                      const choice = event.target.value as RepeatChoice
+                      setValue('recurrenceType', typeFromChoice(choice))
+                      if (choice === 'daily') setValue('interval', '1')
+                      if (choice === 'everyNDays' && Number(watched.interval) <= 1) {
+                        setValue('interval', '2')
+                      }
+                    },
+                  })}
+                >
+                  <option value="never">Never</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="selectedDays">Selected days</option>
+                  <option value="everyNDays">Every N days</option>
+                  <option value="monthly">Monthly</option>
+                  <option value="custom">Custom</option>
+                </select>
+              </Field>
+            ) : null}
           </div>
 
-          {repeatEnabled ? (
+          {isCreate && repeatEnabled ? (
             <div className="space-y-4">
               {repeatChoice === 'everyNDays' || repeatChoice === 'custom' || repeatChoice === 'weekly' ? (
                 <Field

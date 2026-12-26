@@ -31,7 +31,9 @@ describe('Tasks UI', () => {
 
     expect(await screen.findByRole('heading', { name: 'Edit task' })).toBeInTheDocument()
     expect(await screen.findByDisplayValue('Study DSA')).toBeInTheDocument()
-    expect(await screen.findByText('Recurring series')).toBeInTheDocument()
+    expect(screen.queryByText('Recurring series')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Advanced options' }))
+    expect(screen.queryByLabelText('Repeat')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Start timer' }))
     expect(await screen.findByLabelText('Active timer')).toBeInTheDocument()
   })

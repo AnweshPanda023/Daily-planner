@@ -239,7 +239,10 @@ body(
   doc,
   'If you save a task without a scheduled date, Momentum places it on today so it appears in Today’s tasks. If you set a due date, that local date is used for scheduling when no scheduled date is given.',
 )
-body(doc, 'On the edit screen you can add subtasks, start the focus timer, and add manual minutes.')
+body(
+  doc,
+  'On the edit screen you can add subtasks, start the focus timer, and add manual minutes. Repeat settings appear only while creating a new task.',
+)
 screenshot(doc, 'task-create', 'The default create form keeps recurrence out of the way.')
 screenshot(doc, 'task-create-mobile', 'The create form on a phone, with full-width fields.')
 
@@ -253,9 +256,12 @@ bullets(doc, [
   'Status: pending, completed, or archived.',
   'Estimated duration in minutes.',
   'Scheduled date for calendar placement.',
-  'Repeat: Never, Daily, Weekly, Selected days, Every N days, Monthly, or Custom.',
+  'Repeat, on new tasks only: Never, Daily, Weekly, Selected days, Every N days, Monthly, or Custom.',
 ])
-body(doc, 'Repeat fields appear only after you choose a repeating option:')
+body(
+  doc,
+  'Repeat is available only when creating a task. Editing an existing task does not show recurrence configuration. Repeat fields appear only after you choose a repeating option:',
+)
 bullets(doc, [
   'Weekly or Selected days: weekday selectors.',
   'Every N days: an interval field.',
@@ -269,7 +275,7 @@ startSection('recurring')
 heading(doc, '7. Recurring tasks and scheduling examples')
 body(
   doc,
-  'A repeating task creates a series and separate occurrences. Completing today’s occurrence does not complete future occurrences. Task cards show a small repeat mark instead of the full recurrence rule. The edit screen shows the series description, next occurrence, pause or resume, and skip controls.',
+  'A repeating task creates a series and separate occurrences. Completing today’s occurrence does not complete future occurrences. Set Repeat while creating the task. After the task exists, recurrence options and series details are not shown on the edit screen. Task cards show a small repeat mark instead of the full recurrence rule.',
 )
 body(doc, 'Examples:')
 bullets(doc, [
@@ -284,8 +290,8 @@ steps(doc, [
   'Create a task and open Advanced options.',
   'Set Repeat to the pattern you need and fill only the fields that appear.',
   'Save the task. Momentum generates nearby occurrences, including a short catch-up window.',
-  'Complete or skip only the occurrence you are working on.',
-  'When editing, choose whether the change applies to this occurrence, this and future occurrences, or the entire series.',
+  'Complete the occurrence you are working on. Future occurrences stay pending.',
+  'Edit an existing occurrence to change only that task. Repeat settings stay as they were created.',
 ])
 
 startSection('timer')

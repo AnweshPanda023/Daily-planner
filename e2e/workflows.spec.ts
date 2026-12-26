@@ -40,7 +40,9 @@ test.describe('Momentum core workflows', () => {
     await page.getByLabel('Repeat').selectOption('daily')
     await page.getByRole('button', { name: 'Save task' }).click()
     await expect(page.getByRole('heading', { name: 'Edit task' })).toBeVisible()
-    await expect(page.getByText('Recurring series')).toBeVisible()
+    await expect(page.getByText('Recurring series')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Advanced options' }).click()
+    await expect(page.getByLabel('Repeat')).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Start timer' }).click()
     await expect(page.getByLabel('Active timer')).toBeVisible()

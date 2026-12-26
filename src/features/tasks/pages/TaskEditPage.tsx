@@ -21,7 +21,6 @@ export function TaskEditPage() {
   const pushToast = useToastStore((state) => state.push)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [subtaskTitle, setSubtaskTitle] = useState('')
-  const [editScope, setEditScope] = useState<EditScope>('occurrence')
   const [deleteScope, setDeleteScope] = useState<EditScope>('occurrence')
 
   const taskState = useAsyncData(async () => {
@@ -32,10 +31,7 @@ export function TaskEditPage() {
       services.categories.list(),
       services.timer.listByTask(id),
     ])
-    const recurrence = task.seriesId
-      ? await services.recurrence.getDetails(task.seriesId)
-      : undefined
-    return { task, subtasks, categories, sessions, recurrence }
+    return { task, subtasks, categories, sessions }
   }, [services, id])
 
   if (taskState.loading && !taskState.data) {
@@ -54,7 +50,7 @@ export function TaskEditPage() {
     )
   }
 
-  const { task, subtasks, categories, sessions, recurrence } = taskState.data
+  const { task, subtasks, categories, sessions } = taskState.data
 
   return (
     <div className="space-y-6">
@@ -67,80 +63,15 @@ export function TaskEditPage() {
           </Button>
         }
       />
-      {recurrence ? (
-        <Card>
-          <h2 className="text-sm font-semibold">Recurring series</h2>
-          <p className="mt-2 text-sm text-[var(--muted)]">
-            {recurrence.description}
-            {task.occurrenceDate ? ` · occurrence ${task.occurrenceDate}` : ''}
-            {recurrence.nextOccurrence ? ` · next ${recurrence.nextOccurrence}` : ''}
-            {recurrence.paused ? ' · paused' : ''}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {recurrence.paused ? (
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  void services.recurrence.resumeSeries(recurrence.series.id).then(() => {
-                    bumpDataRevision()
-                    pushToast({ title: 'Series resumed', tone: 'success' })
-                  })
-                }}
-              >
-                Resume series
-              </Button>
-            ) : (
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  void services.recurrence.pauseSeries(recurrence.series.id).then(() => {
-                    bumpDataRevision()
-                    pushToast({ title: 'Series paused', tone: 'success' })
-                  })
-                }}
-              >
-                Pause series
-              </Button>
-            )}
-            {task.status !== 'completed' && task.skippedAt === undefined ? (
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  void services.recurrence.skipOccurrence(task.id).then(() => {
-                    bumpDataRevision()
-                    pushToast({ title: 'Occurrence skipped', tone: 'success' })
-                  })
-                }}
-              >
-                Skip occurrence
-              </Button>
-            ) : null}
-          </div>
-          <label className="mt-4 block text-sm font-medium" htmlFor="edit-scope">
-            Save changes to
-          </label>
-          <select
-            id="edit-scope"
-            className={`${fieldControlClassName} mt-1`}
-            value={editScope}
-            onChange={(event) => setEditScope(event.target.value as EditScope)}
-          >
-            <option value="occurrence">This occurrence only</option>
-            <option value="future">This and future occurrences</option>
-            <option value="series">Entire series</option>
-          </select>
-        </Card>
-      ) : null}
       <Card>
         <TaskForm
           categories={categories}
           initialTask={task}
-          initialRecurrence={recurrence?.series.recurrence}
           submitLabel="Save task"
           onCancel={() => navigate('/tasks')}
           onSubmit={async (values) => {
             if (task.seriesId) {
-              await services.recurrence.updateOccurrence(task.id, values, editScope)
+              await services.recurrence.updateOccurrence(task.id, values, 'occurrence')
             } else {
               await services.tasks.update(task.id, values)
             }

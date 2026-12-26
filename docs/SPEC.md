@@ -148,7 +148,8 @@ Implemented task recurrence uses a series plus generated occurrences:
 - Unique identity is `seriesId + occurrenceDate`
 - Catch-up generates at most the last 30 days plus 14 days ahead
 - Completing or skipping one occurrence does not change future occurrences
-- Edit/delete scopes: this occurrence, this and future, entire series
+- Recurrence options appear only when creating a new task. Existing tasks do not show recurrence configuration.
+- Editing an existing occurrence updates that occurrence. Delete still offers this occurrence, this and future, or the entire series.
 - Completed historical occurrences stay intact
 
 Reminder recurrence remains planned with the Remember module.
