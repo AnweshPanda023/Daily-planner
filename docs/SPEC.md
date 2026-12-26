@@ -314,6 +314,8 @@ Implemented as a persistent task focus timer:
 - One active timer globally; starting another task asks to stop and save the current session
 - Sessions survive refresh, navigation, and PWA restart
 - Stop saves the session against the task occurrence and updates actual minutes
+- Stopping or resetting succeeds if the timed task was deleted. Deleting a timed task saves the active session and clears the stopwatch.
+- The floating stopwatch can expand, open full screen, and zoom back out.
 - Manual entries append and do not overwrite history
 - Analytics reports focus time from stored sessions
 

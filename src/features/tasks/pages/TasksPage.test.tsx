@@ -38,6 +38,24 @@ describe('Tasks UI', () => {
     expect(await screen.findByLabelText('Active timer')).toBeInTheDocument()
   })
 
+  it('stops and clears the timer after the timed task is deleted', async () => {
+    const user = userEvent.setup()
+    setMatchMedia({ desktop: true })
+    renderApp('/tasks/new')
+
+    await user.type(await screen.findByLabelText('Title'), 'Timed draft')
+    await user.click(screen.getByRole('button', { name: 'Save task' }))
+    expect(await screen.findByRole('heading', { name: 'Edit task' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Start timer' }))
+    expect(await screen.findByLabelText('Active timer')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    const deleteButtons = await screen.findAllByRole('button', { name: 'Delete' })
+    await user.click(deleteButtons[deleteButtons.length - 1]!)
+    expect(await screen.findByRole('heading', { name: 'My Tasks' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Active timer')).not.toBeInTheDocument()
+  })
+
   it('lets a repeating task use either an end date or a maximum occurrence count', async () => {
     const user = userEvent.setup()
     setMatchMedia({ desktop: true })

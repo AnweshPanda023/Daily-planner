@@ -310,7 +310,11 @@ steps(doc, [
 ])
 body(
   doc,
-  'Click the compact timer to expand it. The panel shows the current task, elapsed focus time, session start time, pause or resume, stop and save, today’s total focus time, and recent work sessions.',
+  'Click the compact timer to expand it. The panel shows the current task, elapsed focus time, session start time, pause or resume, stop and save, reset, today’s total focus time, and recent work sessions. Full screen opens a larger clock. Zoom out returns to the expanded panel.',
+)
+body(
+  doc,
+  'If a task is deleted while its timer is still running, Momentum saves the session and clears the stopwatch so a new timer can start.',
 )
 screenshot(doc, 'timer-compact', 'Compact floating timer while a session is active.')
 screenshot(doc, 'timer-expanded', 'Expanded timer panel with session details.')

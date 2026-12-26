@@ -108,7 +108,16 @@ export function TaskTimerPanel({ task, sessions }: TaskTimerPanelProps) {
           <Button
             variant="secondary"
             onClick={() => {
-              void services.timer.stop().then(refresh)
+              void services.timer
+                .stop()
+                .then(refresh)
+                .catch((error: unknown) => {
+                  pushToast({
+                    title: 'Could not stop timer',
+                    description: getErrorMessage(error),
+                    tone: 'error',
+                  })
+                })
             }}
           >
             Stop
@@ -186,10 +195,21 @@ export function TaskTimerPanel({ task, sessions }: TaskTimerPanelProps) {
           confirmLabel="Reset"
           onCancel={() => setResetOpen(false)}
           onConfirm={() => {
-            void services.timer.reset().then(() => {
-              setResetOpen(false)
-              return refresh()
-            })
+            void services.timer
+              .reset()
+              .then(() => {
+                setResetOpen(false)
+                setActive(null)
+                setNowMs(Date.now())
+                return refresh()
+              })
+              .catch((error: unknown) => {
+                pushToast({
+                  title: 'Could not reset timer',
+                  description: getErrorMessage(error),
+                  tone: 'error',
+                })
+              })
           }}
         />
       ) : null}

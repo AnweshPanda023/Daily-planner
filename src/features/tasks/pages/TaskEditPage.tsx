@@ -160,11 +160,13 @@ export function TaskEditPage() {
             const action = task.seriesId
               ? services.recurrence.deleteOccurrence(task.id, deleteScope)
               : services.tasks.remove(task.id)
-            void action.then(() => {
-              bumpDataRevision()
-              pushToast({ title: 'Task deleted', tone: 'success' })
-              navigate('/tasks')
-            })
+            void action
+              .then(() => services.timer.stopIfOrphaned())
+              .then(() => {
+                bumpDataRevision()
+                pushToast({ title: 'Task deleted', tone: 'success' })
+                navigate('/tasks')
+              })
           }}
         >
           {task.seriesId ? (

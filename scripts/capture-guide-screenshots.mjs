@@ -75,7 +75,7 @@ await page.getByLabel('Active timer').waitFor()
 await page.waitForTimeout(1200)
 await shot(page, 'timer-compact')
 await page.getByLabel('Active timer').getByRole('button').first().click()
-await page.getByText('Recent work sessions').waitFor()
+await page.getByRole('button', { name: 'Full screen', exact: true }).waitFor()
 await shot(page, 'timer-expanded')
 
 await page.goto(`${baseURL}/calendar`)

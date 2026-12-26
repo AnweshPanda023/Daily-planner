@@ -63,4 +63,34 @@ describe('TimerService', () => {
       timer.addManualEntry({ taskId: task.id, durationMinutes: 0 }),
     ).rejects.toThrow(/greater than zero/i)
   })
+
+  it('stops and saves a session after the timed task is deleted', async () => {
+    const task = await tasks.create({ title: 'Draft', priority: 'medium' })
+    await timer.start(task.id)
+    await tasks.remove(task.id)
+
+    const stopped = await timer.stop()
+    expect(stopped.status).toBe('completed')
+    expect(stopped.taskId).toBe(task.id)
+    expect(await timer.getActive()).toBeUndefined()
+  })
+
+  it('resets an active session after the timed task is deleted', async () => {
+    const task = await tasks.create({ title: 'Scratch', priority: 'low' })
+    await timer.start(task.id)
+    await tasks.remove(task.id)
+
+    await timer.reset()
+    expect(await timer.getActive()).toBeUndefined()
+  })
+
+  it('clears an orphaned timer when the timed task is gone', async () => {
+    const task = await tasks.create({ title: 'Orphan', priority: 'medium' })
+    await timer.start(task.id)
+    await tasks.remove(task.id)
+
+    const stopped = await timer.stopIfOrphaned()
+    expect(stopped?.status).toBe('completed')
+    expect(await timer.getActive()).toBeUndefined()
+  })
 })

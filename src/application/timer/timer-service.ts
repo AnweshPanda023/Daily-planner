@@ -42,10 +42,10 @@ export class TimerService {
   async getActive(nowMs = now()): Promise<ActiveTimerView | undefined> {
     const session = await this.sessions.getActive()
     if (!session) return undefined
-    const task = await this.tasks.getById(session.taskId)
+    const task = await this.tasks.getByIdIncludingDeleted(session.taskId)
     return {
       session,
-      taskTitle: task?.title ?? 'Task',
+      taskTitle: task?.deletedAt ? `${task.title} (deleted)` : (task?.title ?? 'Task'),
       elapsedMs: elapsedDurationMs(session, nowMs),
     }
   }
@@ -173,6 +173,14 @@ export class TimerService {
     })
   }
 
+  async stopIfOrphaned(): Promise<TimerSession | undefined> {
+    const session = await this.sessions.getActive()
+    if (!session) return undefined
+    const task = await this.tasks.getById(session.taskId)
+    if (task) return undefined
+    return this.stop()
+  }
+
   async reset(): Promise<void> {
     const session = await this.requireActive()
     const timestamp = now()
@@ -219,7 +227,8 @@ export class TimerService {
   }
 
   private async refreshTaskActualMinutes(taskId: string): Promise<void> {
-    const task = await this.requireTask(taskId)
+    const task = await this.tasks.getById(taskId)
+    if (!task) return
     const sessions = await this.sessions.listByTask(taskId)
     await this.tasks.save({
       ...task,
