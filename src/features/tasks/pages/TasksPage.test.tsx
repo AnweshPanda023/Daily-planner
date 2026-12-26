@@ -11,11 +11,29 @@ describe('Tasks UI', () => {
     renderApp('/tasks/new')
 
     await user.type(await screen.findByLabelText('Title'), 'Write the report')
-    await user.click(screen.getByRole('button', { name: 'Create task' }))
+    await user.click(screen.getByRole('button', { name: 'Save task' }))
 
     expect(await screen.findByDisplayValue('Write the report')).toBeInTheDocument()
     await user.click(screen.getByRole('link', { name: 'Tasks' }))
     expect(await screen.findByText('Write the report')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'today' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('creates a recurring task and starts a timer', async () => {
+    const user = userEvent.setup()
+    setMatchMedia({ desktop: true })
+    renderApp('/tasks/new')
+
+    await user.type(await screen.findByLabelText('Title'), 'Study DSA')
+    await user.click(await screen.findByRole('button', { name: 'Advanced options' }))
+    await user.selectOptions(screen.getByLabelText('Repeat'), 'daily')
+    await user.click(screen.getByRole('button', { name: 'Save task' }))
+
+    expect(await screen.findByRole('heading', { name: 'Edit task' })).toBeInTheDocument()
+    expect(await screen.findByDisplayValue('Study DSA')).toBeInTheDocument()
+    expect(await screen.findByText('Recurring series')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Start timer' }))
+    expect(await screen.findByLabelText('Active timer')).toBeInTheDocument()
   })
 
   it('filters tasks by search text', async () => {
@@ -24,13 +42,13 @@ describe('Tasks UI', () => {
     renderApp('/tasks/new')
 
     await user.type(await screen.findByLabelText('Title'), 'Alpha task')
-    await user.click(screen.getByRole('button', { name: 'Create task' }))
+    await user.click(screen.getByRole('button', { name: 'Save task' }))
     await screen.findByDisplayValue('Alpha task')
 
     await user.click(screen.getByRole('link', { name: 'Tasks' }))
     await user.click(screen.getByRole('link', { name: 'New task' }))
     await user.type(await screen.findByLabelText('Title'), 'Beta task')
-    await user.click(screen.getByRole('button', { name: 'Create task' }))
+    await user.click(screen.getByRole('button', { name: 'Save task' }))
     await screen.findByDisplayValue('Beta task')
 
     await user.click(screen.getByRole('link', { name: 'Tasks' }))
@@ -41,5 +59,16 @@ describe('Tasks UI', () => {
     expect(await screen.findByText('Alpha task')).toBeInTheDocument()
     expect(screen.queryByText('Beta task')).not.toBeInTheDocument()
   })
-})
 
+  it('opens week and month views from the switcher', async () => {
+    const user = userEvent.setup()
+    setMatchMedia({ desktop: true })
+    renderApp('/tasks')
+
+    expect(await screen.findByRole('heading', { name: 'My Tasks' })).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'week' }))
+    expect(screen.getByRole('button', { name: 'Previous week' })).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'month' }))
+    expect(screen.getByRole('button', { name: 'Previous month' })).toBeInTheDocument()
+  })
+})

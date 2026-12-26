@@ -22,6 +22,7 @@ export default defineConfig({
         'favicon.ico',
         'logo.svg',
         'apple-touch-icon-180x180.png',
+        'Momentum_User_Guide.pdf',
       ],
       manifest: {
         name: 'Momentum',
@@ -43,7 +44,7 @@ export default defineConfig({
         overrideManifestIcons: true,
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2,pdf}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [
           /^\/sw\.js$/,

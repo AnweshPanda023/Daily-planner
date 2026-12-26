@@ -45,6 +45,14 @@ export function NavIcon({ name, className = 'h-5 w-5' }: NavIconProps) {
           <path d="M15 4v5h5M8 13h8M8 17h5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
         </svg>
       )
+    case 'help':
+      return (
+        <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" stroke="currentColor" strokeWidth="1.7" />
+          <path d="M9.6 9.4a2.4 2.4 0 1 1 3.3 2.2c-.7.4-1.1.9-1.1 1.7V14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+          <circle cx="12" cy="16.6" r="0.8" fill="currentColor" />
+        </svg>
+      )
     case 'settings':
       return (
         <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">

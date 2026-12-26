@@ -32,7 +32,7 @@ export function DashboardPage() {
       ) : null}
       {metrics ? (
         <>
-          <div className="grid gap-4 md:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Card>
               <p className="text-sm text-[var(--muted)]">Today</p>
               <p className="mt-2 text-3xl font-semibold">{metrics.todayTotal}</p>

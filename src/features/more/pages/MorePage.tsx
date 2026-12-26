@@ -9,7 +9,7 @@ export function MorePage() {
     <div>
       <PageHeader
         title="More"
-        description="Analytics, notes, and settings."
+        description="Analytics, notes, help, and settings."
       />
       <div className="grid gap-3">
         {MORE_NAV.map((item) => (

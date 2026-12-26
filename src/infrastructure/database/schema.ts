@@ -1,5 +1,5 @@
 export const DATABASE_NAME = 'momentum'
-export const DATABASE_VERSION = 2
+export const DATABASE_VERSION = 3
 
 export const STORE_SCHEMA_V1 = {
   tasks: 'id, status, priority, categoryId, dueDate, scheduledDate, updatedAt, deletedAt',
@@ -18,4 +18,12 @@ export const STORE_SCHEMA_V2 = {
   habitLogs: `${STORE_SCHEMA_V1.habitLogs}, syncStatus`,
   notes: `${STORE_SCHEMA_V1.notes}, syncStatus`,
   subtasks: `${STORE_SCHEMA_V1.subtasks}, syncStatus`,
+} as const
+
+export const STORE_SCHEMA_V3 = {
+  ...STORE_SCHEMA_V2,
+  tasks: `${STORE_SCHEMA_V2.tasks}, seriesId, occurrenceDate, &[seriesId+occurrenceDate], skippedAt`,
+  recurringSeries: 'id, pausedAt, updatedAt, deletedAt, syncStatus',
+  timerSessions:
+    'id, taskId, seriesId, status, startedAt, stoppedAt, updatedAt, deletedAt, syncStatus',
 } as const

@@ -1,3 +1,4 @@
+import type { RecurrenceService } from '@/application/recurrence/recurrence-service'
 import type { Subtask } from '@/domain/entities/subtask'
 import type { Task, TaskDraft } from '@/domain/entities/task'
 import type { SubtaskRepository } from '@/domain/repositories/subtask-repository'
@@ -8,25 +9,31 @@ import {
   type TaskQuery,
 } from '@/domain/services/task-query'
 import { NotFoundError, ValidationError } from '@/shared/errors/AppError'
+import { localDateFromIso } from '@/shared/utils/date'
 import { createId } from '@/shared/utils/id'
+import { todayLocalDate } from '@/shared/utils/today'
 import { now } from '@/shared/utils/time'
 
 export class TaskService {
   private readonly tasks: TaskRepository
   private readonly subtasks: SubtaskRepository
   private readonly unitOfWork: UnitOfWork
+  private readonly recurrence?: RecurrenceService
 
   constructor(
     tasks: TaskRepository,
     subtasks: SubtaskRepository,
     unitOfWork: UnitOfWork,
+    recurrence?: RecurrenceService,
   ) {
     this.tasks = tasks
     this.subtasks = subtasks
     this.unitOfWork = unitOfWork
+    this.recurrence = recurrence
   }
 
   async list(query: TaskQuery = {}): Promise<Task[]> {
+    await this.recurrence?.generateDueOccurrences()
     return filterAndSortTasks(await this.tasks.list(), query)
   }
 
@@ -37,6 +44,21 @@ export class TaskService {
   }
 
   async create(draft: TaskDraft): Promise<Task> {
+    if (draft.recurrence) {
+      if (!this.recurrence) {
+        throw new ValidationError('Recurring tasks are not available.')
+      }
+      return this.recurrence.createSeries({
+        title: draft.title,
+        description: draft.description,
+        categoryId: draft.categoryId,
+        priority: draft.priority,
+        estimatedMinutes: draft.estimatedMinutes,
+        dueDate: draft.dueDate,
+        recurrence: draft.recurrence,
+      })
+    }
+
     const title = draft.title.trim()
     if (!title) throw new ValidationError('Task title is required.')
 
@@ -50,7 +72,10 @@ export class TaskService {
       priority: draft.priority,
       status,
       dueDate: draft.dueDate || undefined,
-      scheduledDate: draft.scheduledDate || undefined,
+      scheduledDate:
+        draft.scheduledDate ||
+        (draft.dueDate ? localDateFromIso(draft.dueDate) : todayLocalDate()),
+      estimatedMinutes: draft.estimatedMinutes,
       createdAt: timestamp,
       updatedAt: timestamp,
       completedAt: status === 'completed' ? timestamp : undefined,
@@ -76,7 +101,9 @@ export class TaskService {
       status,
       dueDate: draft.dueDate || undefined,
       scheduledDate: draft.scheduledDate || undefined,
+      estimatedMinutes: draft.estimatedMinutes,
       updatedAt: timestamp,
+      skippedAt: status === 'completed' ? undefined : existing.skippedAt,
       completedAt:
         status === 'completed'
           ? (existing.completedAt ?? timestamp)
@@ -93,6 +120,7 @@ export class TaskService {
     const updated: Task = {
       ...existing,
       status: completed ? 'completed' : 'pending',
+      skippedAt: completed ? undefined : existing.skippedAt,
       completedAt: completed ? timestamp : undefined,
       updatedAt: timestamp,
       syncStatus: 'pending',

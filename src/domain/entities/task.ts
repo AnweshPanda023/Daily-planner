@@ -1,4 +1,5 @@
 import type { TaskPriority } from '@/domain/value-objects/priority'
+import type { RecurrenceRule } from '@/domain/value-objects/recurrence'
 import type { SyncStatus } from '@/domain/value-objects/sync-status'
 import type { TaskStatus } from '@/domain/value-objects/task-status'
 
@@ -11,6 +12,11 @@ export interface Task {
   status: TaskStatus
   dueDate?: string
   scheduledDate?: string
+  seriesId?: string
+  occurrenceDate?: string
+  estimatedMinutes?: number
+  actualMinutes?: number
+  skippedAt?: number
   createdAt: number
   updatedAt: number
   completedAt?: number
@@ -26,4 +32,6 @@ export interface TaskDraft {
   status?: TaskStatus
   dueDate?: string
   scheduledDate?: string
+  estimatedMinutes?: number
+  recurrence?: RecurrenceRule
 }

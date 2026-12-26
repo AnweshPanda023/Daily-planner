@@ -16,7 +16,7 @@ test.describe('Momentum application shell', () => {
     if (isMobile) {
       await page.getByRole('link', { name: 'Tasks' }).click()
       await expect(
-        page.getByRole('heading', { name: 'Tasks', exact: true }),
+        page.getByRole('heading', { name: 'My Tasks', exact: true }),
       ).toBeVisible()
 
       await page.getByRole('link', { name: 'More' }).click()
@@ -27,7 +27,7 @@ test.describe('Momentum application shell', () => {
     } else {
       await page.getByRole('link', { name: 'Tasks' }).click()
       await expect(
-        page.getByRole('heading', { name: 'Tasks', exact: true }),
+        page.getByRole('heading', { name: 'My Tasks', exact: true }),
       ).toBeVisible()
       await page.getByRole('link', { name: 'Calendar' }).click()
       await expect(
@@ -71,12 +71,12 @@ test.describe('Momentum application shell', () => {
   test('refreshes nested routes without a 404', async ({ page }) => {
     await page.goto('/tasks')
     await expect(
-      page.getByRole('heading', { name: 'Tasks', exact: true }),
+      page.getByRole('heading', { name: 'My Tasks', exact: true }),
     ).toBeVisible()
 
     await page.reload()
     await expect(
-      page.getByRole('heading', { name: 'Tasks', exact: true }),
+      page.getByRole('heading', { name: 'My Tasks', exact: true }),
     ).toBeVisible()
     await expect(page.getByText('No tasks yet')).toBeVisible()
   })

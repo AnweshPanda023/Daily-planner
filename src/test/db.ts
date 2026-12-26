@@ -4,8 +4,10 @@ import { DexieCategoryRepository } from '@/infrastructure/repositories/dexie-cat
 import { DexieHabitLogRepository } from '@/infrastructure/repositories/dexie-habit-log-repository'
 import { DexieHabitRepository } from '@/infrastructure/repositories/dexie-habit-repository'
 import { DexieNoteRepository } from '@/infrastructure/repositories/dexie-note-repository'
+import { DexieRecurringSeriesRepository } from '@/infrastructure/repositories/dexie-recurring-series-repository'
 import { DexieSubtaskRepository } from '@/infrastructure/repositories/dexie-subtask-repository'
 import { DexieTaskRepository } from '@/infrastructure/repositories/dexie-task-repository'
+import { DexieTimerSessionRepository } from '@/infrastructure/repositories/dexie-timer-session-repository'
 import { DexieUnitOfWork } from '@/infrastructure/repositories/dexie-unit-of-work'
 
 export async function createTestDatabase() {
@@ -19,6 +21,8 @@ export async function createTestDatabase() {
     habitLogs: new DexieHabitLogRepository(db),
     notes: new DexieNoteRepository(db),
     subtasks: new DexieSubtaskRepository(db),
+    series: new DexieRecurringSeriesRepository(db),
+    sessions: new DexieTimerSessionRepository(db),
     unitOfWork: new DexieUnitOfWork(db),
     async close() {
       db.close()

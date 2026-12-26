@@ -16,8 +16,30 @@ export class DexieTaskRepository implements TaskRepository {
     return task
   }
 
+  async getByIdIncludingDeleted(id: string): Promise<Task | undefined> {
+    return this.db.tasks.get(id)
+  }
+
+  async getBySeriesAndDate(
+    seriesId: string,
+    occurrenceDate: string,
+  ): Promise<Task | undefined> {
+    return this.db.tasks
+      .where('[seriesId+occurrenceDate]')
+      .equals([seriesId, occurrenceDate])
+      .first()
+  }
+
   async list(): Promise<Task[]> {
     return withoutDeleted(await this.db.tasks.toArray())
+  }
+
+  async listBySeries(seriesId: string): Promise<Task[]> {
+    return withoutDeleted(await this.db.tasks.where('seriesId').equals(seriesId).toArray())
+  }
+
+  async listBySeriesIncludingDeleted(seriesId: string): Promise<Task[]> {
+    return this.db.tasks.where('seriesId').equals(seriesId).toArray()
   }
 
   async save(task: Task): Promise<void> {

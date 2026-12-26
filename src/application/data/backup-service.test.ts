@@ -29,6 +29,36 @@ describe('BackupService', () => {
     expect(restored[0]?.title).toBe('Keep me')
   })
 
+  it('imports a version 1 backup after the recurring schema upgrade', async () => {
+    const backup = new BackupService(context.unitOfWork)
+    const v1 = JSON.stringify({
+      version: 1,
+      exportedAt: '2026-12-26T00:00:00.000Z',
+      data: {
+        tasks: [
+          {
+            id: 'task-1',
+            title: 'Legacy task',
+            priority: 'medium',
+            status: 'pending',
+            createdAt: 1,
+            updatedAt: 1,
+            syncStatus: 'local',
+          },
+        ],
+        categories: [],
+        habits: [],
+        habitLogs: [],
+        notes: [],
+        subtasks: [],
+      },
+    })
+
+    await backup.importJson(v1)
+    expect((await context.tasks.list())[0]?.title).toBe('Legacy task')
+    expect(await context.series.list()).toHaveLength(0)
+  })
+
   it('rejects invalid import files without changing data', async () => {
     const backup = new BackupService(context.unitOfWork)
     await expect(backup.importJson('{')).rejects.toThrow(/valid JSON/i)

@@ -16,7 +16,7 @@ Foundation phases 1–7 are complete:
 6. **Phase 6** — calendar, analytics, notes.
 7. **Phase 7** — backup/restore, offline/PWA verification, accessibility pass.
 
-Enhancement phases 1–7 are specified and waiting for approval. They add goals, projects, journal, reminders, and time sessions as new stores and use cases on the same layering.
+Schema v3 is live. It adds `recurringSeries` and `timerSessions` and keeps existing v1/v2 records. Broader enhancement phases for goals, journal, and reminders remain planned.
 
 ## 3. Layering
 
@@ -50,7 +50,7 @@ src/
   app/                 # composition root, router, providers, layouts
   components/          # ui, common, navigation
   features/            # live: dashboard, tasks, habits, calendar, analytics, notes, settings, more
-                       # planned: goals, time, reminders, journal
+                       # planned: goals, reminders, journal
   domain/              # entities, repositories, value-objects
   application/         # use cases
   infrastructure/      # database, repositories, sync
@@ -77,8 +77,8 @@ Feature folders own their pages and presentational pieces. Cross-feature UI live
 
 | State | Home |
 | --- | --- |
-| Live stores: tasks, habits, notes, categories, habit logs, subtasks | IndexedDB |
-| Planned stores: goals, milestones, projects, journal entries, reminders, time sessions | IndexedDB |
+| Live stores: tasks, habits, notes, categories, habit logs, subtasks, recurring series, timer sessions | IndexedDB |
+| Planned stores: goals, milestones, projects, journal entries, reminders | IndexedDB |
 | Theme, sidebar, toasts, ephemeral filters | Zustand |
 | Form draft state | React Hook Form |
 | Route state | React Router |

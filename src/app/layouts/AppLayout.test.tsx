@@ -32,7 +32,7 @@ describe('AppLayout navigation', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Good /)
 
     await user.click(screen.getByRole('link', { name: 'Tasks' }))
-    expect(screen.getByRole('heading', { name: 'Tasks' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'My Tasks' })).toBeInTheDocument()
     expect(await screen.findByText('No tasks yet')).toBeInTheDocument()
   })
 })

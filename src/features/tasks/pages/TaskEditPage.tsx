@@ -8,6 +8,8 @@ import { fieldControlClassName } from '@/components/ui/Field'
 import { LoadingState } from '@/components/ui/LoadingState'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { TaskForm } from '@/features/tasks/components/TaskForm'
+import { TaskTimerPanel } from '@/features/tasks/components/TaskTimerPanel'
+import type { EditScope } from '@/domain/value-objects/recurrence'
 import { useAsyncData } from '@/shared/hooks/useAsyncData'
 import { bumpDataRevision } from '@/shared/stores/dataRevisionStore'
 import { useToastStore } from '@/shared/stores/toastStore'
@@ -19,15 +21,21 @@ export function TaskEditPage() {
   const pushToast = useToastStore((state) => state.push)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [subtaskTitle, setSubtaskTitle] = useState('')
+  const [editScope, setEditScope] = useState<EditScope>('occurrence')
+  const [deleteScope, setDeleteScope] = useState<EditScope>('occurrence')
 
   const taskState = useAsyncData(async () => {
     if (!id) throw new Error('Task id is missing.')
-    const [task, subtasks, categories] = await Promise.all([
+    const [task, subtasks, categories, sessions] = await Promise.all([
       services.tasks.getById(id),
       services.tasks.listSubtasks(id),
       services.categories.list(),
+      services.timer.listByTask(id),
     ])
-    return { task, subtasks, categories }
+    const recurrence = task.seriesId
+      ? await services.recurrence.getDetails(task.seriesId)
+      : undefined
+    return { task, subtasks, categories, sessions, recurrence }
   }, [services, id])
 
   if (taskState.loading && !taskState.data) {
@@ -46,7 +54,7 @@ export function TaskEditPage() {
     )
   }
 
-  const { task, subtasks, categories } = taskState.data
+  const { task, subtasks, categories, sessions, recurrence } = taskState.data
 
   return (
     <div className="space-y-6">
@@ -59,17 +67,90 @@ export function TaskEditPage() {
           </Button>
         }
       />
+      {recurrence ? (
+        <Card>
+          <h2 className="text-sm font-semibold">Recurring series</h2>
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            {recurrence.description}
+            {task.occurrenceDate ? ` · occurrence ${task.occurrenceDate}` : ''}
+            {recurrence.nextOccurrence ? ` · next ${recurrence.nextOccurrence}` : ''}
+            {recurrence.paused ? ' · paused' : ''}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {recurrence.paused ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  void services.recurrence.resumeSeries(recurrence.series.id).then(() => {
+                    bumpDataRevision()
+                    pushToast({ title: 'Series resumed', tone: 'success' })
+                  })
+                }}
+              >
+                Resume series
+              </Button>
+            ) : (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  void services.recurrence.pauseSeries(recurrence.series.id).then(() => {
+                    bumpDataRevision()
+                    pushToast({ title: 'Series paused', tone: 'success' })
+                  })
+                }}
+              >
+                Pause series
+              </Button>
+            )}
+            {task.status !== 'completed' && task.skippedAt === undefined ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  void services.recurrence.skipOccurrence(task.id).then(() => {
+                    bumpDataRevision()
+                    pushToast({ title: 'Occurrence skipped', tone: 'success' })
+                  })
+                }}
+              >
+                Skip occurrence
+              </Button>
+            ) : null}
+          </div>
+          <label className="mt-4 block text-sm font-medium" htmlFor="edit-scope">
+            Save changes to
+          </label>
+          <select
+            id="edit-scope"
+            className={`${fieldControlClassName} mt-1`}
+            value={editScope}
+            onChange={(event) => setEditScope(event.target.value as EditScope)}
+          >
+            <option value="occurrence">This occurrence only</option>
+            <option value="future">This and future occurrences</option>
+            <option value="series">Entire series</option>
+          </select>
+        </Card>
+      ) : null}
       <Card>
         <TaskForm
           categories={categories}
           initialTask={task}
+          initialRecurrence={recurrence?.series.recurrence}
           submitLabel="Save task"
+          onCancel={() => navigate('/tasks')}
           onSubmit={async (values) => {
-            await services.tasks.update(task.id, values)
+            if (task.seriesId) {
+              await services.recurrence.updateOccurrence(task.id, values, editScope)
+            } else {
+              await services.tasks.update(task.id, values)
+            }
             bumpDataRevision()
             pushToast({ title: 'Task updated', tone: 'success' })
           }}
         />
+      </Card>
+      <Card>
+        <TaskTimerPanel task={task} sessions={sessions} />
       </Card>
       <Card>
         <h2 className="text-sm font-semibold">Subtasks</h2>
@@ -136,18 +217,43 @@ export function TaskEditPage() {
       {confirmOpen ? (
         <ConfirmDialog
           open
-          title="Delete task?"
-          description="The task and its subtasks will be removed from your lists."
+          title={task.seriesId ? 'Delete recurring task?' : 'Delete task?'}
+          description={
+            task.seriesId
+              ? 'Choose whether to delete this occurrence, this and future occurrences, or the remaining series. Completed history stays intact.'
+              : 'The task and its subtasks will be removed from your lists.'
+          }
           confirmLabel="Delete"
           onCancel={() => setConfirmOpen(false)}
           onConfirm={() => {
-            void services.tasks.remove(task.id).then(() => {
+            const action = task.seriesId
+              ? services.recurrence.deleteOccurrence(task.id, deleteScope)
+              : services.tasks.remove(task.id)
+            void action.then(() => {
               bumpDataRevision()
               pushToast({ title: 'Task deleted', tone: 'success' })
               navigate('/tasks')
             })
           }}
-        />
+        >
+          {task.seriesId ? (
+            <div className="mt-4">
+              <label className="block text-sm font-medium" htmlFor="delete-scope">
+                Delete scope
+              </label>
+              <select
+                id="delete-scope"
+                className={`${fieldControlClassName} mt-1`}
+                value={deleteScope}
+                onChange={(event) => setDeleteScope(event.target.value as EditScope)}
+              >
+                <option value="occurrence">This occurrence only</option>
+                <option value="future">This and future occurrences</option>
+                <option value="series">Entire series</option>
+              </select>
+            </div>
+          ) : null}
+        </ConfirmDialog>
       ) : null}
     </div>
   )

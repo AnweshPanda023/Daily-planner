@@ -88,7 +88,7 @@ Enhancement routes land with their phase. Until a phase ships, the live applicat
 
 ## 6. Database design
 
-Database name: `momentum`. Schema is versioned. Records use stable UUIDs and timestamps so a future sync adapter can identify and reconcile them.
+Database name: `momentum`. Current schema version is 3. Records use stable UUIDs and timestamps so a future sync adapter can identify and reconcile them.
 
 Existing user data must survive every upgrade. Migrations rewrite values in place and add stores; they do not delete the database.
 
@@ -140,15 +140,18 @@ Indexes: `id`, `status`, `priority`, `categoryId`, `projectId`, `goalId`, `dueDa
 
 ### Recurrence
 
-Shared by tasks and reminders:
+Implemented task recurrence uses a series plus generated occurrences:
 
-- `frequency`: `daily \| weekly \| monthly`
-- `interval`: positive integer
-- `byWeekday?`: 0–6 array for weekly rules
-- `until?`: `YYYY-MM-DD`
-- `count?`: remaining or total occurrences
+- Types: daily, selected weekdays, weekly, monthly, custom interval
+- Interval, optional weekdays, start date, optional end date, optional max occurrences, timezone
+- Occurrences are tasks with `seriesId` and `occurrenceDate`
+- Unique identity is `seriesId + occurrenceDate`
+- Catch-up generates at most the last 30 days plus 14 days ahead
+- Completing or skipping one occurrence does not change future occurrences
+- Edit/delete scopes: this occurrence, this and future, entire series
+- Completed historical occurrences stay intact
 
-Completing or dismissing a recurring item creates the next occurrence in the same transaction. Generation is idempotent for a given `seriesId` + `occurrenceDate`.
+Reminder recurrence remains planned with the Remember module.
 
 ### Categories
 
@@ -303,7 +306,17 @@ Organize into Overdue, Today, Upcoming, Pinned, and Completed. In-app notificati
 
 ### 7.7 Time tracker
 
-Start/stop, associate with a task or project, manual entry, session start/end, totals per task, daily and weekly summaries, one active timer, edit/delete manual entries. Refreshing restores an active session from IndexedDB.
+Implemented as a persistent task focus timer:
+
+- Start, pause, resume, stop, and confirmed reset
+- IndexedDB timestamps are the source of truth; a UI interval only refreshes the clock
+- One active timer globally; starting another task asks to stop and save the current session
+- Sessions survive refresh, navigation, and PWA restart
+- Stop saves the session against the task occurrence and updates actual minutes
+- Manual entries append and do not overwrite history
+- Analytics reports focus time from stored sessions
+
+A dedicated Time Tracker page and project association remain planned. Until projects exist, time is grouped by category.
 
 ### 7.8 Calendar
 

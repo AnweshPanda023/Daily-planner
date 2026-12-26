@@ -6,6 +6,7 @@ export type NavIconName =
   | 'analytics'
   | 'notes'
   | 'settings'
+  | 'help'
   | 'more'
 
 export interface NavItem {
@@ -35,5 +36,6 @@ export const MOBILE_NAV: NavItem[] = [
 export const MORE_NAV: NavItem[] = [
   { to: '/analytics', label: 'Analytics', icon: 'analytics' },
   { to: '/notes', label: 'Notes', icon: 'notes' },
+  { to: '/help', label: 'Help', icon: 'help' },
   { to: '/settings', label: 'Settings', icon: 'settings' },
 ]

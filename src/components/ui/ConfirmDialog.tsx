@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
 
 interface ConfirmDialogProps {
@@ -7,6 +7,7 @@ interface ConfirmDialogProps {
   description: string
   confirmLabel?: string
   cancelLabel?: string
+  children?: ReactNode
   onConfirm: () => void
   onCancel: () => void
 }
@@ -17,6 +18,7 @@ export function ConfirmDialog({
   description,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
+  children,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -40,7 +42,7 @@ export function ConfirmDialog({
       ref={dialogRef}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
-      className="w-[min(100%,24rem)] rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-[var(--text)] shadow-[var(--shadow)] backdrop:bg-black/40"
+      className="mx-4 w-[min(calc(100%-2rem),24rem)] max-h-[min(90dvh,36rem)] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 text-[var(--text)] shadow-[var(--shadow)] backdrop:bg-black/40"
       onCancel={(event) => {
         event.preventDefault()
         onCancel()
@@ -52,6 +54,7 @@ export function ConfirmDialog({
       <p id={descriptionId} className="mt-2 text-sm leading-6 text-[var(--muted)]">
         {description}
       </p>
+      {children}
       <div className="mt-5 flex justify-end gap-2">
         <Button variant="secondary" onClick={onCancel}>
           {cancelLabel}

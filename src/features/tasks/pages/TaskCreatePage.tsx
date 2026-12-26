@@ -24,7 +24,8 @@ export function TaskCreatePage() {
       <Card>
         <TaskForm
           categories={categoriesState.data ?? []}
-          submitLabel="Create task"
+          submitLabel="Save task"
+          onCancel={() => navigate('/tasks')}
           onSubmit={async (values) => {
             const task = await services.tasks.create(values)
             bumpDataRevision()

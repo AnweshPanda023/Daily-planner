@@ -103,4 +103,18 @@ Do not start the next enhancement phase until the current one is verified. Exist
 - Restore flows, notification settings, navigation polish
 - Migration, accessibility, offline, and PWA re-check
 
-**Current gate:** Enhancement Phase 1 has not started. Implementation waits for plan approval.
+## Recurring tasks and persistent timer (complete)
+
+This focused enhancement shipped on top of foundation v1 without replacing the existing task model.
+
+- Schema v3: `recurringSeries`, `timerSessions`, optional task occurrence fields
+- Deterministic recurrence generation with duplicate prevention and bounded catch-up
+- Recurring create/edit/delete scopes, skip, pause, and resume
+- Persistent start/pause/resume/stop/reset timer with IndexedDB timestamps
+- Timer controls on task cards, task details, and a global widget
+- Analytics for focus time, recurring occurrences, and estimated vs actual duration
+- Backup v2 with version 1 import
+
+**Current gate:** Broader life-tracking enhancement Phase 1 has not started.
+
+

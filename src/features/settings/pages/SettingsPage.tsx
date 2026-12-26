@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { useServices } from '@/app/use-services'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -88,6 +89,24 @@ export function SettingsPage() {
             ))}
           </div>
         </fieldset>
+      </Card>
+      <Card>
+        <h2 className="text-sm font-semibold text-[var(--text)]">Help</h2>
+        <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
+          Read or download the Momentum user guide for the features available in this version.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link to="/help">
+            <Button variant="secondary">Open help</Button>
+          </Link>
+          <a
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--accent)] px-4 text-sm font-medium text-white dark:text-[#042f2e]"
+            href="/Momentum_User_Guide.pdf"
+            download
+          >
+            Download user guide
+          </a>
+        </div>
       </Card>
       <Card>
         <h2 className="text-sm font-semibold text-[var(--text)]">Data</h2>

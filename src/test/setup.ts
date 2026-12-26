@@ -61,6 +61,7 @@ beforeEach(async () => {
 afterEach(async () => {
   cleanup()
   localStorage.clear()
+  sessionStorage.clear()
   document.documentElement.classList.remove('dark')
   matchMediaState.desktop = false
   matchMediaState.dark = false

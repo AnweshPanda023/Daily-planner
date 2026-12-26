@@ -7,7 +7,7 @@ test.describe('Momentum core workflows', () => {
   }) => {
     await page.goto('/tasks/new')
     await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Offline task')
-    await page.getByRole('button', { name: 'Create task' }).click()
+    await page.getByRole('button', { name: 'Save task' }).click()
     await expect(
       page.getByRole('textbox', { name: 'Title', exact: true }),
     ).toHaveValue('Offline task')
@@ -28,9 +28,25 @@ test.describe('Momentum core workflows', () => {
 
     await context.setOffline(true)
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'Tasks', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'My Tasks', exact: true })).toBeVisible()
     await expect(page.getByText('Offline task')).toBeVisible()
     await context.setOffline(false)
+  })
+
+  test('creates a recurring task and persists a running timer', async ({ page }) => {
+    await page.goto('/tasks/new')
+    await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Study DSA')
+    await page.getByRole('button', { name: 'Advanced options' }).click()
+    await page.getByLabel('Repeat').selectOption('daily')
+    await page.getByRole('button', { name: 'Save task' }).click()
+    await expect(page.getByRole('heading', { name: 'Edit task' })).toBeVisible()
+    await expect(page.getByText('Recurring series')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Start timer' }).click()
+    await expect(page.getByLabel('Active timer')).toBeVisible()
+    await page.reload()
+    await expect(page.getByLabel('Active timer')).toBeVisible()
+    await expect(page.getByLabel('Active timer')).toContainText('Study DSA')
   })
 
   test('creates a habit and marks it complete', async ({ page }) => {
@@ -59,7 +75,7 @@ test.describe('Momentum core workflows', () => {
   test('exports a JSON backup from settings', async ({ page }) => {
     await page.goto('/tasks/new')
     await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Backup task')
-    await page.getByRole('button', { name: 'Create task' }).click()
+    await page.getByRole('button', { name: 'Save task' }).click()
     await expect(
       page.getByRole('textbox', { name: 'Title', exact: true }),
     ).toHaveValue('Backup task')

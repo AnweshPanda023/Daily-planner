@@ -10,7 +10,7 @@ import {
 } from '@/shared/utils/date'
 
 export function isTaskForToday(task: Task, today: string): boolean {
-  if (!isVisibleTask(task) || task.status === 'archived') {
+  if (!isVisibleTask(task) || task.status === 'archived' || task.skippedAt !== undefined) {
     return false
   }
   if (task.scheduledDate === today) return true
@@ -19,7 +19,12 @@ export function isTaskForToday(task: Task, today: string): boolean {
 }
 
 export function isTaskOverdue(task: Task, today: string): boolean {
-  if (!isVisibleTask(task) || task.status !== 'pending' || !task.dueDate) {
+  if (
+    !isVisibleTask(task) ||
+    task.status !== 'pending' ||
+    task.skippedAt !== undefined ||
+    !task.dueDate
+  ) {
     return false
   }
   return localDateFromIso(task.dueDate) < today
@@ -56,7 +61,9 @@ export function calculateDashboardMetrics(
 
   const upcomingDeadlines = visibleTasks
     .filter((task) => {
-      if (task.status !== 'pending' || !task.dueDate) return false
+      if (task.status !== 'pending' || task.skippedAt !== undefined || !task.dueDate) {
+        return false
+      }
       const due = localDateFromIso(task.dueDate)
       return due >= today && due <= upcomingLimitDate
     })

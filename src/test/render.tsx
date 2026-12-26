@@ -10,6 +10,7 @@ import { CalendarPage } from '@/features/calendar/pages/CalendarPage'
 import { DashboardPage } from '@/features/dashboard/pages/DashboardPage'
 import { HabitDetailPage } from '@/features/habits/pages/HabitDetailPage'
 import { HabitsPage } from '@/features/habits/pages/HabitsPage'
+import { HelpPage } from '@/features/help/pages/HelpPage'
 import { MorePage } from '@/features/more/pages/MorePage'
 import { NoteCreatePage } from '@/features/notes/pages/NoteCreatePage'
 import { NoteEditPage } from '@/features/notes/pages/NoteEditPage'
@@ -38,6 +39,7 @@ export function renderApp(initialPath = '/') {
           { path: 'notes/new', element: <NoteCreatePage /> },
           { path: 'notes/:id', element: <NoteEditPage /> },
           { path: 'settings', element: <SettingsPage /> },
+          { path: 'help', element: <HelpPage /> },
           { path: 'more', element: <MorePage /> },
           { path: '*', element: <NotFoundPage /> },
         ],

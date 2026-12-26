@@ -5,6 +5,8 @@ export interface BackupSnapshot {
   habitLogs: unknown[]
   notes: unknown[]
   subtasks: unknown[]
+  recurringSeries: unknown[]
+  timerSessions: unknown[]
 }
 
 export interface UnitOfWork {

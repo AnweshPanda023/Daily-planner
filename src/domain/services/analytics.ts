@@ -1,8 +1,11 @@
+import type { Category } from '@/domain/entities/category'
 import type { Habit } from '@/domain/entities/habit'
 import type { HabitLog } from '@/domain/entities/habit-log'
 import type { Task } from '@/domain/entities/task'
+import type { TimerSession } from '@/domain/entities/timer-session'
 import { isTaskOverdue, isTaskForToday } from '@/domain/services/progress'
 import { isVisibleTask } from '@/domain/services/task-query'
+import { minutesFromMs, sumCompletedDurationMs } from '@/domain/services/timer'
 import {
   addDays,
   parseLocalDate,
@@ -29,6 +32,24 @@ export interface HabitConsistencyPoint {
   rate: number
 }
 
+export interface FocusTimePoint {
+  date: string
+  minutes: number
+}
+
+export interface NamedMinutes {
+  id: string
+  name: string
+  minutes: number
+}
+
+export interface EstimateActualPoint {
+  taskId: string
+  title: string
+  estimatedMinutes: number
+  actualMinutes: number
+}
+
 export interface AnalyticsSnapshot {
   dailyCompletion: DailyCompletionPoint[]
   weeklyTrend: WeeklyTrendPoint[]
@@ -36,6 +57,15 @@ export interface AnalyticsSnapshot {
   habitConsistency: HabitConsistencyPoint[]
   pendingCount: number
   overdueCount: number
+  focusMinutesToday: number
+  focusMinutesThisWeek: number
+  dailyFocus: FocusTimePoint[]
+  timeByTask: NamedMinutes[]
+  timeByCategory: NamedMinutes[]
+  completedOccurrences: number
+  missedOccurrences: number
+  skippedOccurrences: number
+  estimateVsActual: EstimateActualPoint[]
 }
 
 export function buildAnalytics(
@@ -43,11 +73,17 @@ export function buildAnalytics(
   habits: Habit[],
   logs: HabitLog[],
   today: string,
+  sessions: TimerSession[] = [],
+  categories: Category[] = [],
 ): AnalyticsSnapshot {
   const visibleTasks = tasks.filter(isVisibleTask)
   const todayDate = parseLocalDate(today)
   const lastSevenDays = Array.from({ length: 7 }, (_, index) =>
     toLocalDateString(addDays(todayDate, index - 6)),
+  )
+  const weekStart = toLocalDateString(startOfWeek(todayDate))
+  const completedSessions = sessions.filter(
+    (session) => session.deletedAt === undefined && session.status === 'completed',
   )
 
   const dailyCompletion = lastSevenDays.map((date) => {
@@ -63,9 +99,9 @@ export function buildAnalytics(
   })
 
   const weeklyTrend = Array.from({ length: 8 }, (_, index) => {
-    const weekStart = startOfWeek(addDays(todayDate, (index - 7) * 7))
-    const weekStartLabel = toLocalDateString(weekStart)
-    const weekEndLabel = toLocalDateString(addDays(weekStart, 6))
+    const weekStartDate = startOfWeek(addDays(todayDate, (index - 7) * 7))
+    const weekStartLabel = toLocalDateString(weekStartDate)
+    const weekEndLabel = toLocalDateString(addDays(weekStartDate, 6))
     const completed = visibleTasks.filter((task) => {
       if (task.status !== 'completed' || !task.completedAt) return false
       const completedDate = toLocalDateString(new Date(task.completedAt))
@@ -102,12 +138,103 @@ export function buildAnalytics(
     }
   })
 
+  const dailyFocus = lastSevenDays.map((date) => ({
+    date,
+    minutes: minutesFromMs(
+      sumCompletedDurationMs(
+        completedSessions.filter(
+          (session) => toLocalDateString(new Date(session.stoppedAt ?? session.startedAt)) === date,
+        ),
+      ),
+    ),
+  }))
+
+  const focusMinutesToday =
+    dailyFocus.find((point) => point.date === today)?.minutes ?? 0
+  const focusMinutesThisWeek = minutesFromMs(
+    sumCompletedDurationMs(
+      completedSessions.filter((session) => {
+        const date = toLocalDateString(new Date(session.stoppedAt ?? session.startedAt))
+        return date >= weekStart && date <= today
+      }),
+    ),
+  )
+
+  const timeByTask = visibleTasks
+    .map((task) => ({
+      id: task.id,
+      name: task.title,
+      minutes: minutesFromMs(
+        sumCompletedDurationMs(
+          completedSessions.filter((session) => session.taskId === task.id),
+        ),
+      ),
+    }))
+    .filter((item) => item.minutes > 0)
+    .sort((left, right) => right.minutes - left.minutes)
+    .slice(0, 8)
+
+  const categoryNames = new Map(categories.map((category) => [category.id, category.name]))
+  const categoryTotals = new Map<string, number>()
+  for (const session of completedSessions) {
+    const key = session.categoryId ?? 'uncategorized'
+    categoryTotals.set(
+      key,
+      (categoryTotals.get(key) ?? 0) + minutesFromMs(session.accumulatedDurationMs),
+    )
+  }
+  const timeByCategory = [...categoryTotals.entries()]
+    .map(([id, minutes]) => ({
+      id,
+      name: id === 'uncategorized' ? 'Uncategorized' : (categoryNames.get(id) ?? 'Unknown'),
+      minutes,
+    }))
+    .sort((left, right) => right.minutes - left.minutes)
+
+  const recurring = visibleTasks.filter((task) => task.seriesId)
+  const completedOccurrences = recurring.filter((task) => task.status === 'completed').length
+  const skippedOccurrences = recurring.filter((task) => task.skippedAt !== undefined).length
+  const missedOccurrences = recurring.filter(
+    (task) =>
+      task.status === 'pending' &&
+      task.skippedAt === undefined &&
+      (task.occurrenceDate ?? task.scheduledDate ?? '') < today,
+  ).length
+
+  const estimateVsActual = visibleTasks
+    .map((task) => ({
+      taskId: task.id,
+      title: task.title,
+      estimatedMinutes: task.estimatedMinutes ?? 0,
+      actualMinutes:
+        task.actualMinutes && task.actualMinutes > 0
+          ? task.actualMinutes
+          : minutesFromMs(
+              sumCompletedDurationMs(
+                completedSessions.filter((session) => session.taskId === task.id),
+              ),
+            ),
+    }))
+    .filter((task) => task.estimatedMinutes > 0 || task.actualMinutes > 0)
+    .slice(0, 8)
+
   return {
     dailyCompletion,
     weeklyTrend,
     completedOverTime,
     habitConsistency,
-    pendingCount: visibleTasks.filter((task) => task.status === 'pending').length,
+    pendingCount: visibleTasks.filter(
+      (task) => task.status === 'pending' && task.skippedAt === undefined,
+    ).length,
     overdueCount: visibleTasks.filter((task) => isTaskOverdue(task, today)).length,
+    focusMinutesToday,
+    focusMinutesThisWeek,
+    dailyFocus,
+    timeByTask,
+    timeByCategory,
+    completedOccurrences,
+    missedOccurrences,
+    skippedOccurrences,
+    estimateVsActual,
   }
 }

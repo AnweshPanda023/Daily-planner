@@ -22,6 +22,9 @@ export function filterAndSortTasks(tasks: Task[], query: TaskQuery = {}): Task[]
     if (query.status && query.status !== 'all' && task.status !== query.status) {
       return false
     }
+    if (query.status === 'pending' && task.skippedAt !== undefined) {
+      return false
+    }
     if (
       query.categoryId &&
       query.categoryId !== 'all' &&
@@ -46,6 +49,11 @@ export function filterAndSortTasks(tasks: Task[], query: TaskQuery = {}): Task[]
     }
 
     if (!left.dueDate && !right.dueDate) {
+      const leftDate = left.scheduledDate ?? left.occurrenceDate ?? ''
+      const rightDate = right.scheduledDate ?? right.occurrenceDate ?? ''
+      if (leftDate && rightDate && leftDate !== rightDate) {
+        return leftDate.localeCompare(rightDate)
+      }
       return right.updatedAt - left.updatedAt
     }
     if (!left.dueDate) return 1

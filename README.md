@@ -6,7 +6,7 @@ Offline-first personal productivity and life-tracking Progressive Web App. Data 
 
 Foundation phases 1–7 are complete: application shell, domain model, IndexedDB persistence, tasks, dashboard, habits, calendar, analytics, notes, JSON backup/restore, and PWA/offline hardening.
 
-The next program expands Momentum into goals, projects, journal, reminders, time tracking, and richer analytics. Assessment and sequence: [docs/ENHANCEMENT-PLAN.md](./docs/ENHANCEMENT-PLAN.md). Enhancement Phase 1 has not started.
+Flexible recurring tasks and a persistent task timer are now implemented on schema v3. The broader life-tracking program for goals, projects, journal, and reminders remains planned in [docs/ENHANCEMENT-PLAN.md](./docs/ENHANCEMENT-PLAN.md).
 
 See [docs/PHASES.md](./docs/PHASES.md).
 
@@ -18,6 +18,7 @@ The app is prepared for static hosting on Vercel and Netlify.
 - [Architecture](./docs/ARCHITECTURE.md)
 - [Implementation phases](./docs/PHASES.md)
 - [Enhancement assessment and plan](./docs/ENHANCEMENT-PLAN.md)
+- [User guide PDF](./docs/Momentum_User_Guide.pdf)
 
 ## Requirements
 
@@ -43,6 +44,7 @@ npx playwright install chromium
 | `npm test` | Run Vitest unit and component tests |
 | `npm run test:e2e` | Build, preview, and run Playwright tests |
 | `npm run generate-pwa-assets` | Regenerate PWA icons from `public/logo.svg` |
+| `npm run generate-guide` | Rebuild `docs/Momentum_User_Guide.pdf` from the current app screenshots |
 
 ## Verify the app
 
