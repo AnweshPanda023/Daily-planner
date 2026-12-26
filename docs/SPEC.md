@@ -316,9 +316,10 @@ Implemented as a persistent task focus timer:
 - Resume and Reset apply only to today’s clock for the current task.
 - When the local date changes, previous-day timers are saved to history, hidden from the live clock, and not carried into the new day. The previous day’s recorded time stays intact.
 - Sessions survive refresh, navigation, and PWA restart
-- Stop pauses the current task and keeps the displayed time. Reset is the only action that clears today’s clock for that task.
+- Stop saves the current task time and hides the floating stopwatch. The task clock stays saved for Resume. Reset is the only action that clears today’s clock for that task.
+- Starting another task pauses the current timer and starts the new one without a stop prompt.
 - Stopping or resetting succeeds if the timed task was deleted. Deleting a timed task saves the active session and clears the stopwatch.
-- The floating stopwatch can expand, open full screen, and zoom back out.
+- The floating stopwatch can expand, open full screen, zoom back out, and minimize. Changing primary tabs collapses the expanded or fullscreen timer.
 - Manual entries append and do not overwrite history
 - Analytics reports focus time from stored sessions
 

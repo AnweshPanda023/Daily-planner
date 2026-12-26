@@ -20,6 +20,7 @@ export interface TimerSession {
   pausedAt?: number
   resumedAt?: number
   stoppedAt?: number
+  hiddenAt?: number
   accumulatedDurationMs: number
   createdAt: number
   updatedAt: number

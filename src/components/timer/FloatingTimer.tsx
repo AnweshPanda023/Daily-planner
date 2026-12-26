@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router'
 import { useServices } from '@/app/use-services'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import type { ActiveTimerView } from '@/application/timer/timer-service'
@@ -29,6 +29,15 @@ export function FloatingTimer() {
   const [mode, setMode] = useState<TimerMode>('compact')
   const [overview, setOverview] = useState<Overview | null>(null)
   const [resetOpen, setResetOpen] = useState(false)
+  const location = useLocation()
+  const previousPath = useRef(location.pathname)
+
+  useEffect(() => {
+    if (previousPath.current === location.pathname) return
+    previousPath.current = location.pathname
+    setMode('compact')
+    setResetOpen(false)
+  }, [location.pathname])
 
   useEffect(() => {
     let cancelled = false
@@ -74,7 +83,7 @@ export function FloatingTimer() {
   useEffect(() => {
     if (mode !== 'fullscreen') return
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') setMode('expanded')
+      if (event.key === 'Escape') setMode('compact')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -165,14 +174,24 @@ export function FloatingTimer() {
             <p className="text-sm font-medium uppercase tracking-[0.18em] text-[var(--muted)]">
               Focus session
             </p>
-            <button
-              type="button"
-              className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-sm"
-              aria-label="Zoom out timer"
-              onClick={() => setMode('expanded')}
-            >
-              Zoom out
-            </button>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-sm"
+                aria-label="Zoom out timer"
+                onClick={() => setMode('expanded')}
+              >
+                Zoom out
+              </button>
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-sm"
+                aria-label="Minimize timer"
+                onClick={() => setMode('compact')}
+              >
+                Minimize
+              </button>
+            </div>
           </div>
           <aside
             aria-label="Active timer"

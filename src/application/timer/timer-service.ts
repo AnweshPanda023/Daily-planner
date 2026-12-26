@@ -45,7 +45,7 @@ export class TimerService {
 
   async getActive(nowMs = now()): Promise<ActiveTimerView | undefined> {
     await this.settlePreviousDayTimers()
-    const session = await this.getTodayActiveSession()
+    const session = await this.getTodayVisibleSession()
     if (!session) return undefined
     const task = await this.tasks.getByIdIncludingDeleted(session.taskId)
     return {
@@ -164,7 +164,7 @@ export class TimerService {
       const today = todayLocalDate()
       const target = taskId
         ? await this.getTodayOpenSession(taskId)
-        : await this.getTodayActiveSession()
+        : await this.getTodayVisibleSession()
       if (!target) throw new NotFoundError('Active timer', taskId ?? 'current')
       if (!isTimerSessionOnDate(target, today)) {
         throw new ValidationError('Resume is available only for today’s timer on this task.')
@@ -187,16 +187,15 @@ export class TimerService {
 
   async stop(): Promise<TimerSession> {
     await this.settlePreviousDayTimers()
-    const session = await this.requireActive()
+    const session =
+      (await this.getTodayVisibleSession()) ??
+      (await this.sessions.listOpen()).find((item) => item.status === 'running')
+    if (!session) throw new NotFoundError('Active timer', 'current')
     const task = await this.tasks.getById(session.taskId)
     if (!task) {
       return this.unitOfWork.runInTransaction(async () => this.completeSession(session, now()))
     }
-    if (session.status === 'paused') {
-      await this.refreshTaskActualMinutes(session.taskId)
-      return session
-    }
-    return this.unitOfWork.runInTransaction(async () => this.pauseSession(session, now()))
+    return this.unitOfWork.runInTransaction(async () => this.hideSession(session, now()))
   }
 
   async stopIfOrphaned(): Promise<TimerSession | undefined> {
@@ -216,7 +215,7 @@ export class TimerService {
     const today = todayLocalDate()
     const session = taskId
       ? await this.getTodayOpenSession(taskId)
-      : await this.getTodayActiveSession()
+      : await this.getTodayVisibleSession()
     if (!session) throw new NotFoundError('Active timer', taskId ?? 'current')
     if (!isTimerSessionOnDate(session, today)) {
       throw new ValidationError('Reset is available only for today’s timer on this task.')
@@ -292,6 +291,7 @@ export class TimerService {
       updatedAt: timestamp,
       syncStatus: 'pending',
     }
+    delete updated.hiddenAt
     await this.sessions.save(updated)
     await this.refreshTaskActualMinutes(session.taskId)
     return updated
@@ -306,6 +306,7 @@ export class TimerService {
       updatedAt: timestamp,
       syncStatus: 'pending',
     }
+    delete updated.hiddenAt
     await this.sessions.save(updated)
     return updated
   }
@@ -350,21 +351,32 @@ export class TimerService {
     return open.sort((left, right) => right.updatedAt - left.updatedAt)[0]
   }
 
-  private async getTodayActiveSession(): Promise<TimerSession | undefined> {
-    const today = todayLocalDate()
-    const open = (await this.sessions.listOpen()).filter((session) =>
-      isTimerSessionOnDate(session, today),
-    )
-    return (
-      open.find((session) => session.status === 'running') ??
-      open.sort((left, right) => right.updatedAt - left.updatedAt)[0]
-    )
+  private async hideSession(session: TimerSession, timestamp: number): Promise<TimerSession> {
+    const paused =
+      session.status === 'running' ? await this.pauseSession(session, timestamp) : session
+    const hidden: TimerSession = {
+      ...paused,
+      hiddenAt: timestamp,
+      updatedAt: timestamp,
+      syncStatus: 'pending',
+    }
+    await this.sessions.save(hidden)
+    await this.refreshTaskActualMinutes(session.taskId)
+    return hidden
   }
 
-  private async requireActive(): Promise<TimerSession> {
-    const session = await this.getTodayActiveSession()
-    if (!session) throw new NotFoundError('Active timer', 'current')
-    return session
+  private async getTodayVisibleSession(): Promise<TimerSession | undefined> {
+    const today = todayLocalDate()
+    const open = (await this.sessions.listOpen())
+      .filter((session) => isTimerSessionOnDate(session, today))
+      .sort((left, right) => right.updatedAt - left.updatedAt)
+    const running = open.find((session) => session.status === 'running')
+    if (running) return running
+    const latest = open[0]
+    if (latest?.status === 'paused' && latest.hiddenAt === undefined) {
+      return latest
+    }
+    return undefined
   }
 
   private async requireRunning(): Promise<TimerSession> {

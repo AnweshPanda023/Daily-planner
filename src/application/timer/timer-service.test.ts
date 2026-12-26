@@ -33,13 +33,18 @@ describe('TimerService', () => {
     const stopped = await timer.stop()
     expect(stopped.status).toBe('paused')
     expect(stopped.taskId).toBe(task.id)
+    expect(stopped.hiddenAt).toBeGreaterThan(0)
     expect(stopped.accumulatedDurationMs).toBeGreaterThanOrEqual(paused.accumulatedDurationMs)
+    expect(await timer.getActive()).toBeUndefined()
+    expect((await timer.getTaskClock(task.id)).status).toBe('paused')
+    expect((await timer.getTaskClock(task.id)).elapsedMs).toBe(stopped.accumulatedDurationMs)
     expect((await tasks.getById(task.id)).actualMinutes).toBeGreaterThanOrEqual(0)
     expect(await timer.listByTask(task.id)).toHaveLength(1)
 
     const resumedAgain = await timer.start(task.id)
     expect(resumedAgain.id).toBe(started.id)
     expect(resumedAgain.status).toBe('running')
+    expect(await timer.getActive()).toBeDefined()
   })
 
   it('pauses the previous task without resetting its saved time', async () => {
@@ -68,6 +73,22 @@ describe('TimerService', () => {
     const resumedFirst = await timer.getTaskClock(first.id)
     expect(resumedFirst.status).toBe('running')
     expect(resumedFirst.elapsedMs).toBeGreaterThanOrEqual(firstPaused.accumulatedDurationMs)
+    expect((await timer.getTaskClock(second.id)).status).toBe('paused')
+  })
+
+  it('hides the overlay after stop and keeps each task clock saved', async () => {
+    const first = await tasks.create({ title: 'One', priority: 'medium' })
+    const second = await tasks.create({ title: 'Two', priority: 'medium' })
+    await timer.start(first.id)
+    await new Promise((resolve) => setTimeout(resolve, 25))
+    await timer.stop()
+    expect(await timer.getActive()).toBeUndefined()
+    expect((await timer.getTaskClock(first.id)).elapsedMs).toBeGreaterThan(0)
+
+    await timer.start(second.id)
+    await timer.stop()
+    expect(await timer.getActive()).toBeUndefined()
+    expect((await timer.getTaskClock(first.id)).status).toBe('paused')
     expect((await timer.getTaskClock(second.id)).status).toBe('paused')
   })
 

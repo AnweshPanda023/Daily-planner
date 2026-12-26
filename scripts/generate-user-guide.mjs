@@ -305,14 +305,14 @@ steps(doc, [
   'A compact timer appears. On desktop it floats at the bottom-right. On a phone it sits above the bottom navigation.',
   'Choose Pause to freeze elapsed time. The clock stays at the saved time.',
   'Choose Resume to continue today’s session for the current task from the saved time.',
-  'Choose Stop to pause and keep the current task time. The clock is not cleared.',
-  'Starting a timer on another task pauses the previous task and keeps its saved time.',
+  'Choose Stop to save the current task time and hide the floating timer. Open the task and choose Resume to continue.',
+  'Starting a timer on another task pauses the previous task and starts the new one. Momentum does not ask you to stop the current timer first.',
   'Choose Reset only when you want today’s clock for the current task to return to 00:00:00.',
   'When the date changes, yesterday’s timer is saved to history and is not shown or carried into the new day.',
 ])
 body(
   doc,
-  'Click the compact timer to expand it. The panel shows the current task, elapsed focus time, session start time, pause or resume, stop, reset, today’s total focus time, and recent work sessions. Full screen opens a larger clock. Zoom out returns to the expanded panel.',
+  'Click the compact timer to expand it. The panel shows the current task, elapsed focus time, session start time, pause or resume, stop, reset, today’s total focus time, and recent work sessions. Full screen opens a larger clock. Zoom out returns to the expanded panel. Minimize collapses the timer. Opening Calendar, Habits, Dashboard, or another primary tab also collapses an expanded or fullscreen timer.',
 )
 body(
   doc,

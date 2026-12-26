@@ -140,6 +140,7 @@ export const timerSessionRecordSchema = z.object({
   pausedAt: z.number().optional(),
   resumedAt: z.number().optional(),
   stoppedAt: z.number().optional(),
+  hiddenAt: z.number().optional(),
   accumulatedDurationMs: z.number().min(0),
   createdAt: z.number(),
   updatedAt: z.number(),

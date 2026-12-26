@@ -76,6 +76,25 @@ describe('Tasks UI', () => {
     expect(await screen.findByText(/Running · First focus/)).toBeInTheDocument()
   })
 
+  it('hides the floating timer after stop and keeps the task clock', async () => {
+    const user = userEvent.setup()
+    setMatchMedia({ desktop: true })
+    renderApp('/tasks/new')
+
+    await user.type(await screen.findByLabelText('Title'), 'Stop overlay')
+    await user.click(screen.getByRole('button', { name: 'Save task' }))
+    expect(await screen.findByRole('heading', { name: 'Edit task' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Start timer' }))
+    expect(await screen.findByLabelText('Active timer')).toBeInTheDocument()
+    await new Promise((resolve) => setTimeout(resolve, 1100))
+    await user.click(screen.getByRole('button', { name: /^Stop$/ }))
+    await waitFor(() => {
+      expect(screen.queryByLabelText('Active timer')).not.toBeInTheDocument()
+    })
+    expect(await screen.findByText(/Paused · Stop overlay/)).toBeInTheDocument()
+    expect(screen.queryByText('00:00:00')).not.toBeInTheDocument()
+  })
+
   it('stops and clears the timer after the timed task is deleted', async () => {
     const user = userEvent.setup()
     setMatchMedia({ desktop: true })
