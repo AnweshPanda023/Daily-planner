@@ -1,11 +1,20 @@
 import type { TimerSession } from '@/domain/entities/timer-session'
 import { ValidationError } from '@/shared/errors/AppError'
+import { toLocalDateString } from '@/shared/utils/date'
 
 export function isActiveTimer(session: TimerSession): boolean {
   return (
     session.deletedAt === undefined &&
     (session.status === 'running' || session.status === 'paused')
   )
+}
+
+export function timerSessionDate(session: TimerSession): string {
+  return toLocalDateString(new Date(session.startedAt))
+}
+
+export function isTimerSessionOnDate(session: TimerSession, date: string): boolean {
+  return timerSessionDate(session) === date
 }
 
 export function elapsedDurationMs(session: TimerSession, nowMs: number): number {
@@ -46,4 +55,16 @@ export function sumCompletedDurationMs(sessions: TimerSession[]): number {
   return sessions
     .filter((session) => session.deletedAt === undefined && session.status === 'completed')
     .reduce((total, session) => total + Math.max(0, session.accumulatedDurationMs), 0)
+}
+
+export function trackedDurationMs(session: TimerSession, nowMs: number): number {
+  if (session.deletedAt !== undefined) return 0
+  if (session.status === 'completed' || session.status === 'paused') {
+    return Math.max(0, session.accumulatedDurationMs)
+  }
+  return elapsedDurationMs(session, nowMs)
+}
+
+export function sumTrackedDurationMs(sessions: TimerSession[], nowMs: number): number {
+  return sessions.reduce((total, session) => total + trackedDurationMs(session, nowMs), 0)
 }

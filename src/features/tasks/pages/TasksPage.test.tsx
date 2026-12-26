@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '@/test/render'
@@ -36,6 +36,44 @@ describe('Tasks UI', () => {
     expect(screen.queryByLabelText('Repeat')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Start timer' }))
     expect(await screen.findByLabelText('Active timer')).toBeInTheDocument()
+  })
+
+  it('keeps a previous task timer after starting another task', async () => {
+    const user = userEvent.setup()
+    setMatchMedia({ desktop: true })
+    renderApp('/tasks/new')
+
+    await user.type(await screen.findByLabelText('Title'), 'First focus')
+    await user.click(screen.getByRole('button', { name: 'Save task' }))
+    expect(await screen.findByRole('heading', { name: 'Edit task' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Tasks' }))
+    await user.click(await screen.findByRole('link', { name: 'New task' }))
+    await user.type(await screen.findByLabelText('Title'), 'Second focus')
+    await user.click(screen.getByRole('button', { name: 'Save task' }))
+    expect(await screen.findByDisplayValue('Second focus')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Tasks' }))
+    await user.click(await screen.findByRole('button', { name: 'Start timer for First focus' }))
+    expect(await screen.findByLabelText('Active timer')).toHaveTextContent('First focus')
+    await new Promise((resolve) => setTimeout(resolve, 1100))
+    await user.click(screen.getByRole('button', { name: 'Pause timer' }))
+    await waitFor(() => {
+      expect(screen.getByLabelText('Active timer')).toHaveTextContent('Paused')
+    })
+    const savedClock = screen.getByLabelText('Active timer').textContent?.match(/\d{2}:\d{2}:\d{2}/)?.[0]
+
+    await user.click(screen.getByRole('button', { name: 'Start timer for Second focus' }))
+    await waitFor(() => {
+      expect(screen.getByLabelText('Active timer')).toHaveTextContent('Second focus')
+    })
+
+    await user.click(screen.getByRole('link', { name: 'First focus' }))
+    expect(await screen.findByRole('heading', { name: 'Edit task' })).toBeInTheDocument()
+    expect(await screen.findByText(/Paused · First focus/)).toBeInTheDocument()
+    expect(screen.getAllByText(savedClock ?? '').length).toBeGreaterThan(0)
+    await user.click(screen.getByRole('button', { name: /^Resume$/ }))
+    expect(await screen.findByText(/Running · First focus/)).toBeInTheDocument()
   })
 
   it('stops and clears the timer after the timed task is deleted', async () => {

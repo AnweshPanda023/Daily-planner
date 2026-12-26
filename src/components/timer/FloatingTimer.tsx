@@ -83,14 +83,13 @@ export function FloatingTimer() {
   if (!view) return null
 
   const elapsed = elapsedDurationMs(view.session, nowMs)
+  const currentTaskId = view.session.taskId
   const running = view.session.status === 'running'
   const startedAt = new Date(view.session.startedAt).toLocaleTimeString(undefined, {
     hour: 'numeric',
     minute: '2-digit',
   })
-  const todayMinutes = overview
-    ? minutesFromMs(overview.todayFocusMs + elapsed)
-    : undefined
+  const todayMinutes = overview ? minutesFromMs(overview.todayFocusMs) : undefined
 
   async function refreshActive() {
     const active = await services.timer.getActive()
@@ -115,7 +114,7 @@ export function FloatingTimer() {
 
   async function togglePause() {
     await runAction(
-      () => (running ? services.timer.pause() : services.timer.resume()),
+      () => (running ? services.timer.pause() : services.timer.resume(currentTaskId)),
       running ? 'Could not pause timer' : 'Could not resume timer',
     )
   }
@@ -125,7 +124,7 @@ export function FloatingTimer() {
   }
 
   async function resetTimer() {
-    await runAction(() => services.timer.reset(), 'Could not reset timer')
+    await runAction(() => services.timer.reset(currentTaskId), 'Could not reset timer')
     setResetOpen(false)
   }
 
@@ -227,7 +226,7 @@ export function FloatingTimer() {
               <button
                 type="button"
                 className="inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--accent)] px-3 text-sm font-medium text-white dark:text-[#042f2e]"
-                aria-label="Stop and save"
+                aria-label="Stop timer"
                 onClick={() => {
                   void stopAndSave()
                 }}
@@ -263,7 +262,7 @@ export function FloatingTimer() {
         <ConfirmDialog
           open
           title="Reset timer?"
-          description="Tracked time for the current session will be discarded."
+          description="This clears today’s saved stopwatch time for this task. Other tasks and previous days keep their time."
           confirmLabel="Reset"
           onCancel={() => setResetOpen(false)}
           onConfirm={() => {
@@ -337,7 +336,7 @@ function TimerControls({
         className="inline-flex min-h-11 items-center rounded-xl bg-[var(--accent)] px-4 text-white dark:text-[#042f2e]"
         onClick={onStop}
       >
-        Stop and save
+        Stop
       </button>
       <button
         type="button"

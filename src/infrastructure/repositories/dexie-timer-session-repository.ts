@@ -27,9 +27,21 @@ export class DexieTimerSessionRepository implements TimerSessionRepository {
     )
   }
 
+  async listOpen(): Promise<TimerSession[]> {
+    return withoutDeleted(await this.db.timerSessions.toArray()).filter(isActiveTimer)
+  }
+
+  async getOpenByTask(taskId: string): Promise<TimerSession | undefined> {
+    const open = (await this.listByTask(taskId)).filter(isActiveTimer)
+    return open.sort((left, right) => right.updatedAt - left.updatedAt)[0]
+  }
+
   async getActive(): Promise<TimerSession | undefined> {
-    const sessions = withoutDeleted(await this.db.timerSessions.toArray())
-    return sessions.find(isActiveTimer)
+    const open = await this.listOpen()
+    return (
+      open.find((session) => session.status === 'running') ??
+      open.sort((left, right) => right.updatedAt - left.updatedAt)[0]
+    )
   }
 
   async save(session: TimerSession): Promise<void> {

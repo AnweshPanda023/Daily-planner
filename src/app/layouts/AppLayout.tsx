@@ -2,10 +2,12 @@ import { Outlet } from 'react-router'
 import { BottomNav } from '@/components/navigation/BottomNav'
 import { Sidebar } from '@/components/navigation/Sidebar'
 import { FloatingTimer } from '@/components/timer/FloatingTimer'
+import { useLocalDateChange } from '@/shared/hooks/useLocalDateChange'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 
 export function AppLayout() {
   const isDesktop = useMediaQuery('(min-width: 1024px)')
+  useLocalDateChange()
 
   return (
     <div className="min-h-dvh bg-[var(--bg)] text-[var(--text)]">

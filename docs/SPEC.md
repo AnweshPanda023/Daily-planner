@@ -251,7 +251,7 @@ Existing v1 notes remain: `id`, `title`, `content`, `linkedTaskId?`, timestamps,
 | endedAt | timestamp? | missing means the timer is active |
 | source | `timer \| manual` | |
 
-Only one session may be active. Starting a timer writes the open session immediately.
+Only one session may be running. Each task keeps its own paused stopwatch time in IndexedDB. Starting a timer writes the open session immediately.
 
 ### Sync preparation (not implemented)
 
@@ -311,9 +311,12 @@ Implemented as a persistent task focus timer:
 
 - Start, pause, resume, stop, and confirmed reset
 - IndexedDB timestamps are the source of truth; a UI interval only refreshes the clock
-- One active timer globally; starting another task asks to stop and save the current session
+- One running timer globally. Starting another task pauses the current task and keeps that task’s elapsed time.
+- Each task clock is saved locally. Returning to a task on the same day resumes from the saved time unless Reset is used.
+- Resume and Reset apply only to today’s clock for the current task.
+- When the local date changes, previous-day timers are saved to history, hidden from the live clock, and not carried into the new day. The previous day’s recorded time stays intact.
 - Sessions survive refresh, navigation, and PWA restart
-- Stop saves the session against the task occurrence and updates actual minutes
+- Stop pauses the current task and keeps the displayed time. Reset is the only action that clears today’s clock for that task.
 - Stopping or resetting succeeds if the timed task was deleted. Deleting a timed task saves the active session and clears the stopwatch.
 - The floating stopwatch can expand, open full screen, and zoom back out.
 - Manual entries append and do not overwrite history

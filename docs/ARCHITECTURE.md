@@ -132,7 +132,8 @@ The folder currently contains a placeholder README. No network calls.
 | Schema evolution dropping v1 data | Versioned Dexie upgrades; in-place value migration; backup v1 still imports |
 | Duplicate recurring instances | Transactional generation keyed by `seriesId` + `occurrenceDate` |
 | Goal progress drift | Calculate from milestones/tasks; do not treat a stored percent as source of truth |
-| Multiple active timers | Persist one open `timeSessions` row; reject a second start |
+| Multiple running timers | Persist one running `timeSessions` row; pause the previous task and keep its elapsed time |
+| Timer day rollover | Complete open sessions from a previous local date, keep their saved duration, and start the new day at zero |
 | Background notification assumptions | In-app checks while open; browser notifications only after opt-in |
 | Import wiping data | Validate with Zod; transactional replace; explicit confirmation |
 | Service worker serving stale shells | `registerType: 'autoUpdate'` and `cleanupOutdatedCaches` |

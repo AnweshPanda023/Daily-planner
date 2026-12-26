@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useServices } from '@/app/use-services'
 import { Button } from '@/components/ui/Button'
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { fieldControlClassName } from '@/components/ui/Field'
 import { LoadingState } from '@/components/ui/LoadingState'
@@ -15,7 +14,7 @@ import {
   isUnscheduledTask,
   tasksForDate,
 } from '@/domain/services/task-day'
-import { ConflictError, getErrorMessage } from '@/shared/errors/AppError'
+import { getErrorMessage } from '@/shared/errors/AppError'
 import { useAsyncData } from '@/shared/hooks/useAsyncData'
 import { bumpDataRevision } from '@/shared/stores/dataRevisionStore'
 import { useToastStore } from '@/shared/stores/toastStore'
@@ -53,7 +52,6 @@ export function TasksPage() {
   const [weekCursor, setWeekCursor] = useState(() => new Date())
   const [monthCursor, setMonthCursor] = useState(() => new Date())
   const [selectedDate, setSelectedDate] = useState(today)
-  const [pendingTimerTaskId, setPendingTimerTaskId] = useState<string | null>(null)
 
   const tasksState = useAsyncData(
     () => services.tasks.list({ search, sortBy: 'dueDate' }),
@@ -74,18 +72,9 @@ export function TasksPage() {
 
   async function startTimer(taskId: string) {
     try {
-      const active = await services.timer.getActive()
-      if (active && active.session.taskId !== taskId) {
-        setPendingTimerTaskId(taskId)
-        return
-      }
       await services.timer.start(taskId)
       bumpDataRevision()
     } catch (error) {
-      if (error instanceof ConflictError) {
-        setPendingTimerTaskId(taskId)
-        return
-      }
       pushToast({
         title: 'Could not start timer',
         description: getErrorMessage(error),
@@ -376,24 +365,6 @@ export function TasksPage() {
         </section>
       ) : null}
 
-      {pendingTimerTaskId ? (
-        <ConfirmDialog
-          open
-          title="Stop the current timer?"
-          description="Another task already has an active timer. Stop and save it before starting this one."
-          confirmLabel="Stop and start"
-          onCancel={() => setPendingTimerTaskId(null)}
-          onConfirm={() => {
-            void services.timer
-              .stop()
-              .then(() => services.timer.start(pendingTimerTaskId))
-              .then(() => {
-                setPendingTimerTaskId(null)
-                bumpDataRevision()
-              })
-          }}
-        />
-      ) : null}
     </div>
   )
 }

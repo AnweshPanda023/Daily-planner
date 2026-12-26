@@ -4,6 +4,8 @@ import {
   assertValidDuration,
   elapsedDurationMs,
   formatClock,
+  isTimerSessionOnDate,
+  sumTrackedDurationMs,
 } from '@/domain/services/timer'
 
 function session(overrides: Partial<TimerSession>): TimerSession {
@@ -43,5 +45,28 @@ describe('timer calculations', () => {
 
   it('formats hours, minutes, and seconds', () => {
     expect(formatClock(3_661_000)).toBe('01:01:01')
+  })
+
+  it('treats a session as belonging to the local start date', () => {
+    const startedAt = new Date(2026, 11, 26, 9, 0, 0).getTime()
+    expect(isTimerSessionOnDate(session({ startedAt }), '2026-12-26')).toBe(true)
+    expect(isTimerSessionOnDate(session({ startedAt }), '2026-12-27')).toBe(false)
+  })
+
+  it('counts paused and running clocks toward tracked time', () => {
+    expect(
+      sumTrackedDurationMs(
+        [
+          session({ status: 'paused', accumulatedDurationMs: 4_000, lastResumedAt: undefined }),
+          session({
+            id: 'session-2',
+            status: 'running',
+            accumulatedDurationMs: 1_000,
+            lastResumedAt: 2_000,
+          }),
+        ],
+        5_000,
+      ),
+    ).toBe(8_000)
   })
 })

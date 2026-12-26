@@ -3,11 +3,12 @@ import { useServices } from '@/app/use-services'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { fieldControlClassName } from '@/components/ui/Field'
+import type { TaskTimerClock } from '@/application/timer/timer-service'
 import type { Task } from '@/domain/entities/task'
 import type { TimerSession } from '@/domain/entities/timer-session'
 import { elapsedDurationMs, formatClock, minutesFromMs } from '@/domain/services/timer'
-import { ConflictError, getErrorMessage } from '@/shared/errors/AppError'
-import { bumpDataRevision } from '@/shared/stores/dataRevisionStore'
+import { getErrorMessage } from '@/shared/errors/AppError'
+import { bumpDataRevision, useDataRevisionStore } from '@/shared/stores/dataRevisionStore'
 import { useToastStore } from '@/shared/stores/toastStore'
 
 interface TaskTimerPanelProps {
@@ -17,55 +18,57 @@ interface TaskTimerPanelProps {
 
 export function TaskTimerPanel({ task, sessions }: TaskTimerPanelProps) {
   const services = useServices()
+  const revision = useDataRevisionStore((state) => state.revision)
   const pushToast = useToastStore((state) => state.push)
-  const [active, setActive] = useState<TimerSession | null>(null)
+  const [clock, setClock] = useState<TaskTimerClock>({ elapsedMs: 0, status: 'idle' })
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [manualMinutes, setManualMinutes] = useState('')
   const [resetOpen, setResetOpen] = useState(false)
-  const [switchOpen, setSwitchOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
-    services.timer.getActive().then((view) => {
-      if (!cancelled) setActive(view?.session ?? null)
-    }).catch(() => {
-      if (!cancelled) setActive(null)
-    })
+    services.timer
+      .getTaskClock(task.id)
+      .then((next) => {
+        if (!cancelled) {
+          setClock(next)
+          setNowMs(Date.now())
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setClock({ elapsedMs: 0, status: 'idle' })
+      })
     return () => {
       cancelled = true
     }
-  }, [services, task.id, sessions])
+  }, [services, task.id, sessions, revision])
 
   useEffect(() => {
-    if (active?.status !== 'running') return
+    if (clock.status !== 'running') return
     const id = window.setInterval(() => setNowMs(Date.now()), 1000)
     return () => window.clearInterval(id)
-  }, [active?.status])
+  }, [clock.status])
 
-  const isThisTask = active?.taskId === task.id
-  const elapsed = active && isThisTask ? elapsedDurationMs(active, nowMs) : 0
+  const elapsed = clock.session ? elapsedDurationMs(clock.session, nowMs) : clock.elapsedMs
+  const canReset = clock.status !== 'idle' || elapsed > 0
 
   async function refresh() {
-    const view = await services.timer.getActive()
-    setActive(view?.session ?? null)
+    const next = await services.timer.getTaskClock(task.id)
+    setClock(next)
+    setNowMs(Date.now())
     bumpDataRevision()
   }
 
-  async function startTimer() {
+  async function runAction(action: () => Promise<unknown>, errorTitle: string) {
     try {
-      const current = await services.timer.getActive()
-      if (current && current.session.taskId !== task.id) {
-        setSwitchOpen(true)
-        return
-      }
-      await services.timer.start(task.id)
+      await action()
       await refresh()
     } catch (error) {
-      if (error instanceof ConflictError) {
-        setSwitchOpen(true)
-        return
-      }
-      pushToast({ title: 'Could not start timer', description: getErrorMessage(error), tone: 'error' })
+      pushToast({
+        title: errorTitle,
+        description: getErrorMessage(error),
+        tone: 'error',
+      })
     }
   }
 
@@ -74,56 +77,53 @@ export function TaskTimerPanel({ task, sessions }: TaskTimerPanelProps) {
       <div>
         <p className="text-sm text-[var(--muted)]">Focus timer</p>
         <p className="mt-1 font-mono text-3xl font-semibold" aria-live="polite">
-          {isThisTask ? formatClock(elapsed) : '00:00:00'}
+          {formatClock(elapsed)}
         </p>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          {isThisTask ? (active?.status === 'paused' ? 'Paused' : 'Running') : 'Idle'}
+          {clock.status === 'paused' ? 'Paused' : clock.status === 'running' ? 'Running' : 'Idle'}
           {task.title ? ` · ${task.title}` : ''}
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        {!isThisTask ? (
-          <Button onClick={() => void startTimer()}>Start timer</Button>
+        {clock.status === 'idle' ? (
+          <Button
+            onClick={() =>
+              void runAction(() => services.timer.start(task.id), 'Could not start timer')
+            }
+          >
+            Start timer
+          </Button>
         ) : null}
-        {isThisTask && active?.status === 'running' ? (
+        {clock.status === 'running' ? (
           <Button
             variant="secondary"
             onClick={() => {
-              void services.timer.pause().then(refresh)
+              void runAction(() => services.timer.pause(), 'Could not pause timer')
             }}
           >
             Pause
           </Button>
         ) : null}
-        {isThisTask && active?.status === 'paused' ? (
+        {clock.status === 'paused' ? (
           <Button
             onClick={() => {
-              void services.timer.resume().then(refresh)
+              void runAction(() => services.timer.start(task.id), 'Could not resume timer')
             }}
           >
             Resume
           </Button>
         ) : null}
-        {isThisTask ? (
+        {clock.status === 'running' ? (
           <Button
             variant="secondary"
             onClick={() => {
-              void services.timer
-                .stop()
-                .then(refresh)
-                .catch((error: unknown) => {
-                  pushToast({
-                    title: 'Could not stop timer',
-                    description: getErrorMessage(error),
-                    tone: 'error',
-                  })
-                })
+              void runAction(() => services.timer.stop(), 'Could not stop timer')
             }}
           >
             Stop
           </Button>
         ) : null}
-        {isThisTask ? (
+        {canReset ? (
           <Button variant="danger" onClick={() => setResetOpen(true)}>
             Reset
           </Button>
@@ -180,6 +180,8 @@ export function TaskTimerPanel({ task, sessions }: TaskTimerPanelProps) {
                 <span>
                   {session.source === 'manual' ? 'Manual' : 'Timer'} ·{' '}
                   {new Date(session.startedAt).toLocaleString()}
+                  {session.status === 'paused' ? ' · paused' : ''}
+                  {session.status === 'running' ? ' · running' : ''}
                 </span>
                 <span>{minutesFromMs(session.accumulatedDurationMs)} min</span>
               </li>
@@ -191,15 +193,15 @@ export function TaskTimerPanel({ task, sessions }: TaskTimerPanelProps) {
         <ConfirmDialog
           open
           title="Reset timer?"
-          description="Tracked time for the current session will be discarded."
+          description="This clears today’s saved stopwatch time for this task. Other tasks and previous days keep their time."
           confirmLabel="Reset"
           onCancel={() => setResetOpen(false)}
           onConfirm={() => {
             void services.timer
-              .reset()
+              .reset(task.id)
               .then(() => {
                 setResetOpen(false)
-                setActive(null)
+                setClock({ elapsedMs: 0, status: 'idle' })
                 setNowMs(Date.now())
                 return refresh()
               })
@@ -209,24 +211,6 @@ export function TaskTimerPanel({ task, sessions }: TaskTimerPanelProps) {
                   description: getErrorMessage(error),
                   tone: 'error',
                 })
-              })
-          }}
-        />
-      ) : null}
-      {switchOpen ? (
-        <ConfirmDialog
-          open
-          title="Stop the current timer?"
-          description="Another task already has an active timer. Stop and save it before starting this one."
-          confirmLabel="Stop and start"
-          onCancel={() => setSwitchOpen(false)}
-          onConfirm={() => {
-            void services.timer
-              .stop()
-              .then(() => services.timer.start(task.id))
-              .then(() => {
-                setSwitchOpen(false)
-                return refresh()
               })
           }}
         />

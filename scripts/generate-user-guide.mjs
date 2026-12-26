@@ -303,14 +303,16 @@ body(
 steps(doc, [
   'On Today’s tasks, use the play control on a card, or open the task and choose Start timer.',
   'A compact timer appears. On desktop it floats at the bottom-right. On a phone it sits above the bottom navigation.',
-  'Choose Pause to freeze elapsed time. Paused time is not counted.',
-  'Choose Resume to continue the same session.',
-  'Choose Stop, or Stop and save in the expanded panel, to store the session.',
-  'If another timer is already running, Momentum asks you to stop and save it before starting a new one.',
+  'Choose Pause to freeze elapsed time. The clock stays at the saved time.',
+  'Choose Resume to continue today’s session for the current task from the saved time.',
+  'Choose Stop to pause and keep the current task time. The clock is not cleared.',
+  'Starting a timer on another task pauses the previous task and keeps its saved time.',
+  'Choose Reset only when you want today’s clock for the current task to return to 00:00:00.',
+  'When the date changes, yesterday’s timer is saved to history and is not shown or carried into the new day.',
 ])
 body(
   doc,
-  'Click the compact timer to expand it. The panel shows the current task, elapsed focus time, session start time, pause or resume, stop and save, reset, today’s total focus time, and recent work sessions. Full screen opens a larger clock. Zoom out returns to the expanded panel.',
+  'Click the compact timer to expand it. The panel shows the current task, elapsed focus time, session start time, pause or resume, stop, reset, today’s total focus time, and recent work sessions. Full screen opens a larger clock. Zoom out returns to the expanded panel.',
 )
 body(
   doc,
@@ -323,17 +325,17 @@ startSection('sessions')
 heading(doc, '9. Understanding saved work sessions and tracked time')
 body(
   doc,
-  'Stopping a timer writes a completed session to IndexedDB and updates the task’s actual minutes. Manual entries on the task editor append extra minutes without replacing history.',
+  'Each task keeps its stopwatch time in IndexedDB. Stopping a timer saves that task’s elapsed time without resetting it. Manual entries on the task editor append extra minutes without replacing history.',
 )
 bullets(doc, [
   'Each session stores start time, stop time, duration, and whether it came from the timer or a manual entry.',
   'The task editor lists work sessions for that task.',
   'Analytics uses stored sessions for focus totals and time by task or category.',
-  'Reset discards the current active session after confirmation. It does not delete previously saved sessions.',
+  'Reset clears today’s clock for the selected task after confirmation. Other tasks and previous days keep their saved time.',
 ])
 body(
   doc,
-  'Example: start Backend development at 09:10, pause for 12 minutes, resume, then stop at 10:05. The saved session excludes the pause. Analytics later shows that focus time against the task.',
+  'Example: start Backend development, pause, then start another task. Backend development keeps its saved time. Open it again and Resume to continue. Reset is required to clear that clock.',
 )
 
 startSection('goals')
@@ -492,7 +494,7 @@ steps(doc, [
   'Create “DSA practice” with a 45 minute estimate.',
   'Start the timer from the task card.',
   'Pause if you are interrupted. Resume when you return.',
-  'Stop and save. Confirm the session on the task editor.',
+  'Stop. Confirm the saved time on the task editor, then Resume if you continue later.',
 ])
 heading(doc, 'Recurring exercise')
 steps(doc, [

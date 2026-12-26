@@ -225,7 +225,7 @@ Notes remain readable and editable.
 
 ### Enhancement Phase 5 — Time tracker
 
-Start/stop, one active timer, task/project association, manual entries, edit/delete, daily/weekly summaries. Active session is written to IndexedDB immediately so refresh restores it. Task `actualMinutes` is derived from sessions when sessions exist.
+Start/stop, one running timer, per-task saved clocks, task/project association, manual entries, edit/delete, daily/weekly summaries. Starting another task pauses the previous clock without resetting it. Active session is written to IndexedDB immediately so refresh restores it. Task `actualMinutes` is derived from sessions when sessions exist.
 
 **Tests:** duration math, single active timer, persistence of an open session.
 

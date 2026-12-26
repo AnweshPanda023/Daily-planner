@@ -5,7 +5,7 @@ import type { Task } from '@/domain/entities/task'
 import type { TimerSession } from '@/domain/entities/timer-session'
 import { isTaskOverdue, isTaskForToday } from '@/domain/services/progress'
 import { isVisibleTask } from '@/domain/services/task-query'
-import { minutesFromMs, sumCompletedDurationMs } from '@/domain/services/timer'
+import { minutesFromMs, sumTrackedDurationMs, trackedDurationMs } from '@/domain/services/timer'
 import {
   addDays,
   parseLocalDate,
@@ -82,9 +82,8 @@ export function buildAnalytics(
     toLocalDateString(addDays(todayDate, index - 6)),
   )
   const weekStart = toLocalDateString(startOfWeek(todayDate))
-  const completedSessions = sessions.filter(
-    (session) => session.deletedAt === undefined && session.status === 'completed',
-  )
+  const trackedSessions = sessions.filter((session) => session.deletedAt === undefined)
+  const nowMs = Date.now()
 
   const dailyCompletion = lastSevenDays.map((date) => {
     const dayTasks = visibleTasks.filter((task) => isTaskForToday(task, date))
@@ -141,10 +140,14 @@ export function buildAnalytics(
   const dailyFocus = lastSevenDays.map((date) => ({
     date,
     minutes: minutesFromMs(
-      sumCompletedDurationMs(
-        completedSessions.filter(
-          (session) => toLocalDateString(new Date(session.stoppedAt ?? session.startedAt)) === date,
+      sumTrackedDurationMs(
+        trackedSessions.filter(
+          (session) =>
+            toLocalDateString(
+              new Date(session.stoppedAt ?? session.pausedAt ?? session.updatedAt ?? session.startedAt),
+            ) === date,
         ),
+        nowMs,
       ),
     ),
   }))
@@ -152,11 +155,14 @@ export function buildAnalytics(
   const focusMinutesToday =
     dailyFocus.find((point) => point.date === today)?.minutes ?? 0
   const focusMinutesThisWeek = minutesFromMs(
-    sumCompletedDurationMs(
-      completedSessions.filter((session) => {
-        const date = toLocalDateString(new Date(session.stoppedAt ?? session.startedAt))
+    sumTrackedDurationMs(
+      trackedSessions.filter((session) => {
+        const date = toLocalDateString(
+          new Date(session.stoppedAt ?? session.pausedAt ?? session.updatedAt ?? session.startedAt),
+        )
         return date >= weekStart && date <= today
       }),
+      nowMs,
     ),
   )
 
@@ -165,8 +171,9 @@ export function buildAnalytics(
       id: task.id,
       name: task.title,
       minutes: minutesFromMs(
-        sumCompletedDurationMs(
-          completedSessions.filter((session) => session.taskId === task.id),
+        sumTrackedDurationMs(
+          trackedSessions.filter((session) => session.taskId === task.id),
+          nowMs,
         ),
       ),
     }))
@@ -176,11 +183,11 @@ export function buildAnalytics(
 
   const categoryNames = new Map(categories.map((category) => [category.id, category.name]))
   const categoryTotals = new Map<string, number>()
-  for (const session of completedSessions) {
+  for (const session of trackedSessions) {
     const key = session.categoryId ?? 'uncategorized'
     categoryTotals.set(
       key,
-      (categoryTotals.get(key) ?? 0) + minutesFromMs(session.accumulatedDurationMs),
+      (categoryTotals.get(key) ?? 0) + minutesFromMs(trackedDurationMs(session, nowMs)),
     )
   }
   const timeByCategory = [...categoryTotals.entries()]
@@ -210,8 +217,9 @@ export function buildAnalytics(
         task.actualMinutes && task.actualMinutes > 0
           ? task.actualMinutes
           : minutesFromMs(
-              sumCompletedDurationMs(
-                completedSessions.filter((session) => session.taskId === task.id),
+              sumTrackedDurationMs(
+                trackedSessions.filter((session) => session.taskId === task.id),
+                nowMs,
               ),
             ),
     }))
