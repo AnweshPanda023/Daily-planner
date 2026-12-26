@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Momentum">
+  <rect width="512" height="512" rx="112" fill="#0F766E"/>
+  <circle cx="232" cy="256" r="118" fill="none" stroke="#F8FAFC" stroke-width="36"/>
+  <path d="M292 168h88v88" fill="none" stroke="#5EEAD4" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M236 276l140-108" fill="none" stroke="#F8FAFC" stroke-width="36" stroke-linecap="round"/>
+</svg>

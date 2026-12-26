@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #f4f7f6;
+  --surface: #ffffff;
+  --surface-muted: #e8eeec;
+  --text: #12211e;
+  --muted: #4d635e;
+  --border: #d5e0dc;
+  --accent: #0f766e;
+  --accent-hover: #0d5f59;
+  --accent-soft: #d7f3ee;
+  --danger: #b42318;
+  --focus: #0f766e;
+  --shadow: 0 10px 30px rgba(18, 33, 30, 0.06);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #0b1211;
+  --surface: #121c1a;
+  --surface-muted: #1b2926;
+  --text: #eef6f4;
+  --muted: #9bb0aa;
+  --border: #2a3b37;
+  --accent: #2dd4bf;
+  --accent-hover: #5eead4;
+  --accent-soft: #163833;
+  --danger: #f97066;
+  --focus: #5eead4;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
