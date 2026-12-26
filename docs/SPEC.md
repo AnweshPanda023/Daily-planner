@@ -143,7 +143,7 @@ Indexes: `id`, `status`, `priority`, `categoryId`, `projectId`, `goalId`, `dueDa
 Implemented task recurrence uses a series plus generated occurrences:
 
 - Types: daily, selected weekdays, weekly, monthly, custom interval
-- Interval, optional weekdays, start date, optional end date, optional max occurrences, timezone
+- Interval, optional weekdays, start date, timezone, and one optional end condition: an end date or a maximum occurrence count
 - Occurrences are tasks with `seriesId` and `occurrenceDate`
 - Unique identity is `seriesId + occurrenceDate`
 - Catch-up generates at most the last 30 days plus 14 days ahead

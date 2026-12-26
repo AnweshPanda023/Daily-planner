@@ -38,6 +38,27 @@ describe('Tasks UI', () => {
     expect(await screen.findByLabelText('Active timer')).toBeInTheDocument()
   })
 
+  it('lets a repeating task use either an end date or a maximum occurrence count', async () => {
+    const user = userEvent.setup()
+    setMatchMedia({ desktop: true })
+    renderApp('/tasks/new')
+
+    await user.click(await screen.findByRole('button', { name: 'Advanced options' }))
+    await user.selectOptions(screen.getByLabelText('Repeat'), 'daily')
+
+    expect(screen.getByLabelText('Ends')).toBeInTheDocument()
+    expect(screen.queryByLabelText('End date')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Maximum occurrences')).not.toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Ends'), 'onDate')
+    expect(screen.getByLabelText('End date')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Maximum occurrences')).not.toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Ends'), 'afterOccurrences')
+    expect(screen.getByLabelText('Maximum occurrences')).toBeInTheDocument()
+    expect(screen.queryByLabelText('End date')).not.toBeInTheDocument()
+  })
+
   it('filters tasks by search text', async () => {
     const user = userEvent.setup()
     setMatchMedia({ desktop: true })

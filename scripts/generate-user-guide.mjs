@@ -267,7 +267,7 @@ bullets(doc, [
   'Every N days: an interval field.',
   'Monthly: day of month, or a weekday pattern such as the first Monday.',
   'Custom: interval plus days or weeks.',
-  'All repeating tasks can set a start date, optional end date, maximum occurrences, and timezone.',
+  'All repeating tasks can set a start date and timezone. Ends is Never, On date, or After occurrences. Only one end condition can be selected.',
 ])
 screenshot(doc, 'task-advanced', 'Advanced options expanded with Every N days selected.')
 
@@ -284,7 +284,7 @@ bullets(doc, [
   'Selected days: Study DSA on Monday, Wednesday, and Friday.',
   'Every N days: Water plants every 3 days.',
   'Monthly: Pay rent on day 1, or on the last Friday of the month.',
-  'End conditions: stop after 30 June, or after 12 occurrences.',
+  'End conditions: choose Ends, then either an end date such as 30 June or a maximum such as 12 occurrences.',
 ])
 steps(doc, [
   'Create a task and open Advanced options.',

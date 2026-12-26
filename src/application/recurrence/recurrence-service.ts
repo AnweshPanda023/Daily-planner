@@ -61,6 +61,11 @@ export class RecurrenceService {
     const title = draft.title.trim()
     if (!title) throw new ValidationError('Task title is required.')
     const recurrence = validateRecurrenceRule(draft.recurrence)
+    if (recurrence.endDate && recurrence.maxOccurrences !== undefined) {
+      throw new ValidationError(
+        'Choose either an end date or a maximum number of occurrences.',
+      )
+    }
     const timestamp = now()
     const series: RecurringSeries = {
       id: createId(),

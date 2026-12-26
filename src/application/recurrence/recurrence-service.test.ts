@@ -116,6 +116,24 @@ describe('RecurrenceService', () => {
     )
   })
 
+  it('rejects a series that sets both an end date and a maximum occurrence count', async () => {
+    const today = todayInTimeZone('UTC')
+    await expect(
+      tasks.create({
+        title: 'Limited',
+        priority: 'medium',
+        recurrence: {
+          type: 'daily',
+          interval: 1,
+          startDate: today,
+          endDate: today,
+          maxOccurrences: 3,
+          timezone: 'UTC',
+        },
+      }),
+    ).rejects.toThrow(/end date or a maximum/i)
+  })
+
   it('skips an occurrence without completing later ones', async () => {
     const today = todayInTimeZone('UTC')
     const first = await tasks.create({

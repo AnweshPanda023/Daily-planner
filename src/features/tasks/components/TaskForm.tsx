@@ -34,29 +34,62 @@ const REPEAT_CHOICES = [
 ] as const
 type RepeatChoice = (typeof REPEAT_CHOICES)[number]
 
-const taskFormSchema = z.object({
-  title: z.string().trim().min(1, 'Title is required.'),
-  description: z.string(),
-  categoryId: z.string(),
-  priority: z.enum(TASK_PRIORITIES),
-  status: z.enum(TASK_STATUSES),
-  dueDate: z.string(),
-  scheduledDate: z.string(),
-  estimatedMinutes: z.string(),
-  repeatChoice: z.enum(REPEAT_CHOICES),
-  recurrenceType: z.enum(RECURRENCE_TYPES),
-  interval: z.string(),
-  weekdays: z.array(z.number()),
-  monthlyMode: z.enum(MONTHLY_MODES),
-  dayOfMonth: z.string(),
-  weekday: z.string(),
-  weekdayOrdinal: z.string(),
-  customUnit: z.enum(CUSTOM_UNITS),
-  startDate: z.string(),
-  endDate: z.string(),
-  maxOccurrences: z.string(),
-  timezone: z.string(),
-})
+const END_CHOICES = ['never', 'onDate', 'afterOccurrences'] as const
+type EndChoice = (typeof END_CHOICES)[number]
+
+const taskFormSchema = z
+  .object({
+    title: z.string().trim().min(1, 'Title is required.'),
+    description: z.string(),
+    categoryId: z.string(),
+    priority: z.enum(TASK_PRIORITIES),
+    status: z.enum(TASK_STATUSES),
+    dueDate: z.string(),
+    scheduledDate: z.string(),
+    estimatedMinutes: z.string(),
+    repeatChoice: z.enum(REPEAT_CHOICES),
+    recurrenceType: z.enum(RECURRENCE_TYPES),
+    interval: z.string(),
+    weekdays: z.array(z.number()),
+    monthlyMode: z.enum(MONTHLY_MODES),
+    dayOfMonth: z.string(),
+    weekday: z.string(),
+    weekdayOrdinal: z.string(),
+    customUnit: z.enum(CUSTOM_UNITS),
+    startDate: z.string(),
+    endChoice: z.enum(END_CHOICES),
+    endDate: z.string(),
+    maxOccurrences: z.string(),
+    timezone: z.string(),
+  })
+  .superRefine((values, ctx) => {
+    if (values.repeatChoice === 'never') return
+    if (values.endChoice === 'onDate') {
+      if (!values.endDate) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['endDate'],
+          message: 'Choose an end date.',
+        })
+      } else if (values.startDate && values.endDate < values.startDate) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['endDate'],
+          message: 'End date cannot be before the start date.',
+        })
+      }
+    }
+    if (values.endChoice === 'afterOccurrences') {
+      const count = Number(values.maxOccurrences)
+      if (!values.maxOccurrences || !Number.isInteger(count) || count < 1) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['maxOccurrences'],
+          message: 'Enter a whole number of at least 1.',
+        })
+      }
+    }
+  })
 
 export type TaskFormValues = z.infer<typeof taskFormSchema>
 
@@ -100,6 +133,12 @@ function typeFromChoice(choice: RepeatChoice): RecurrenceType {
   return choice
 }
 
+function endChoiceFromRule(rule: RecurrenceRule | undefined): EndChoice {
+  if (rule?.endDate) return 'onDate'
+  if (rule?.maxOccurrences) return 'afterOccurrences'
+  return 'never'
+}
+
 export function TaskForm({
   categories,
   initialTask,
@@ -139,6 +178,7 @@ export function TaskForm({
       weekdayOrdinal: String(initialRecurrence?.weekdayOrdinal ?? 1),
       customUnit: initialRecurrence?.customUnit ?? 'days',
       startDate: initialRecurrence?.startDate ?? initialTask?.scheduledDate ?? today,
+      endChoice: endChoiceFromRule(initialRecurrence),
       endDate: initialRecurrence?.endDate ?? '',
       maxOccurrences: initialRecurrence?.maxOccurrences?.toString() ?? '',
       timezone,
@@ -148,6 +188,7 @@ export function TaskForm({
   const watched = useWatch({ control }) as TaskFormValues
   const repeatChoice = watched.repeatChoice
   const repeatEnabled = repeatChoice !== 'never'
+  const endChoice = watched.endChoice
   const weekdays = watched.weekdays ?? []
   const monthlyMode = watched.monthlyMode
 
@@ -419,23 +460,52 @@ export function TaskForm({
                   {...register('startDate')}
                 />
               </Field>
-              <Field label="End date" htmlFor="recurrence-end">
-                <input
-                  id="recurrence-end"
-                  type="date"
+              <Field label="Ends" htmlFor="recurrence-ends">
+                <select
+                  id="recurrence-ends"
                   className={fieldControlClassName}
-                  {...register('endDate')}
-                />
+                  {...register('endChoice', {
+                    onChange: (event) => {
+                      const choice = event.target.value as EndChoice
+                      if (choice !== 'onDate') setValue('endDate', '')
+                      if (choice !== 'afterOccurrences') setValue('maxOccurrences', '')
+                    },
+                  })}
+                >
+                  <option value="never">Never</option>
+                  <option value="onDate">On date</option>
+                  <option value="afterOccurrences">After occurrences</option>
+                </select>
               </Field>
-              <Field label="Maximum occurrences" htmlFor="max-occurrences">
-                <input
-                  id="max-occurrences"
-                  type="number"
-                  min={1}
-                  className={fieldControlClassName}
-                  {...register('maxOccurrences')}
-                />
-              </Field>
+              {endChoice === 'onDate' ? (
+                <Field
+                  label="End date"
+                  htmlFor="recurrence-end"
+                  error={errors.endDate?.message}
+                >
+                  <input
+                    id="recurrence-end"
+                    type="date"
+                    className={fieldControlClassName}
+                    {...register('endDate')}
+                  />
+                </Field>
+              ) : null}
+              {endChoice === 'afterOccurrences' ? (
+                <Field
+                  label="Maximum occurrences"
+                  htmlFor="max-occurrences"
+                  error={errors.maxOccurrences?.message}
+                >
+                  <input
+                    id="max-occurrences"
+                    type="number"
+                    min={1}
+                    className={fieldControlClassName}
+                    {...register('maxOccurrences')}
+                  />
+                </Field>
+              ) : null}
               <Field label="Timezone" htmlFor="recurrence-timezone">
                 <input
                   id="recurrence-timezone"
@@ -472,9 +542,10 @@ function buildRule(values: TaskFormValues, fallbackTimezone: string): Recurrence
     choice === 'daily'
       ? 1
       : Math.max(1, Number(values.interval) || (choice === 'everyNDays' ? 2 : 1))
-  const maxOccurrences = values.maxOccurrences
-    ? Number(values.maxOccurrences)
-    : undefined
+  const maxOccurrences =
+    values.endChoice === 'afterOccurrences' && values.maxOccurrences
+      ? Number(values.maxOccurrences)
+      : undefined
   return {
     type,
     interval,
@@ -485,7 +556,7 @@ function buildRule(values: TaskFormValues, fallbackTimezone: string): Recurrence
     weekdayOrdinal: Number(values.weekdayOrdinal) as RecurrenceRule['weekdayOrdinal'],
     customUnit: values.customUnit,
     startDate: values.startDate,
-    endDate: values.endDate || undefined,
+    endDate: values.endChoice === 'onDate' ? values.endDate || undefined : undefined,
     maxOccurrences:
       maxOccurrences && Number.isFinite(maxOccurrences) ? maxOccurrences : undefined,
     timezone: values.timezone || fallbackTimezone,
